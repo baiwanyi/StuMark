@@ -1,0 +1,13 @@
+packages:
+    - '.'
+    - '../cloudbaseone'        # 框架仓库作为单一 workspace 包
+    - 'miniprogram'
+    # packages/shared-types、packages/shared-utils 为平铺源码目录（无 package.json），不作为 workspace 包
+    - 'cloudfunctions/*'       # 自建云函数 api、jobs 各自有 package.json
+
+ignoreWorkspaceRootCheck: true
+onlyBuiltDependencies:
+    - esbuild
+allowBuilds:
+    esbuild: true
+    core-js-pure: false

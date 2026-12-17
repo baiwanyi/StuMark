@@ -1,16 +1,36 @@
 {
-  "name": "study-cloudbase",
-  "version": "1.0.0",
-  "description": "学迹Plus — CloudBase 云函数后端 + 微信小程序前端（TDesign）",
-  "private": true,
-  "devDependencies": {
-    "@eslint/js": "^9.0.0",
-    "@types/node": "^26.0.0",
-    "eslint": "^9.0.0",
-    "eslint-plugin-import-x": "^4.0.0",
-    "globals": "^16.0.0",
-    "typescript": "^6.0.0",
-    "typescript-eslint": "^8.0.0"
-  },
-  "license": "UNLICENSED"
+    "name": "study-cloudbase",
+    "version": "1.0.0",
+    "description": "学迹Plus — CloudBase 云函数后端 + 微信小程序前端（TDesign）",
+    "private": true,
+    "type": "module",
+    "license": "UNLICENSED",
+    "scripts": {
+        "cloudbase:sync": "cbf sync --list",
+        "cloudbase:build": "cbf build",
+        "cloudbase:check": "cbf check",
+        "cloudbase:verify": "cbf verify",
+        "cloudbase:deploy": "cbf deploy",
+        "cloudbase:setup-scheduler": "tsx scripts/cloudbase/setup-jobs-scheduler.ts",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "format": "prettier --write ."
+    },
+    "dependencies": {
+        "@cloudbase/js-sdk": "3.11.2",
+        "cloudbaseone": "workspace:*"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.0.0",
+        "@types/node": "^26.0.0",
+        "eslint": "^9.0.0",
+        "eslint-plugin-import-x": "^4.0.0",
+        "globals": "^16.0.0",
+        "prettier": "^3.0.0",
+        "tsx": "^4.23.15",
+        "typescript": "^6.0.0",
+        "typescript-eslint": "^8.0.0",
+        "vitest": "^5.1.2"
+    }
 }

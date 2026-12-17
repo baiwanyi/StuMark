@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.cloudbase/
+miniprogram/miniprogram_npm/
+*.lock.yaml

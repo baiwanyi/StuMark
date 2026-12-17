@@ -1,7 +1,12 @@
 node_modules/
 dist/
+coverage/
 data/
+.cloudbase/
+miniprogram/miniprogram_npm/
 .env
+.env.*
+!.env.example
 *.log
 .codebuddy/
 .vscode/

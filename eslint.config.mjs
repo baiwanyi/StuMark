@@ -55,11 +55,11 @@ const importRules = {
 }
 
 export default defineConfig([
-    globalIgnores(['**/node_modules/**', '**/dist/**', '**/.codebuddy/**']),
+    globalIgnores(['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.cloudbase/**', '**/.codebuddy/**']),
 
-    // ==================== 云函数（Node.js 后端） ====================
+    // ==================== 云函数与共享源码（Node.js 后端） ====================
     {
-        files: ['cloudfunctions/**/*.ts'],
+        files: ['cloudfunctions/**/*.ts', 'packages/**/*.ts', 'scripts/**/*.ts', '__tests__/**/*.ts'],
         extends: [
             js.configs.recommended,
             tseslint.configs.recommended,

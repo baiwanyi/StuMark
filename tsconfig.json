@@ -1,18 +1,11 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "commonjs",
-    "moduleResolution": "bundler",
-    "lib": ["ES2022"],
-    "types": ["node"],
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "declaration": false,
-    "sourceMap": true
-  },
-  "include": ["cloudfunctions/**/*.ts"],
-  "exclude": ["node_modules", "dist", "miniprogram"]
+    "extends": "./tsconfig.base.json",
+    "include": [
+        "cloudfunctions/**/*.ts",
+        "packages/**/*.ts",
+        "scripts/**/*.ts",
+        "__tests__/**/*.ts",
+        "vitest.config.mts"
+    ],
+    "exclude": ["node_modules", "dist", ".cloudbase", "miniprogram"]
 }
