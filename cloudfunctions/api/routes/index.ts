@@ -1,0 +1,19 @@
+/**
+ * api 路由汇总：合并各业务域声明，供统一入口一次性注册。
+ * 复用约定：各域只导出 RouteDefinition 数组，本文件不承载业务逻辑；新增域只需追加导入与展开。
+ * 关键约束：路由路径相对 pathPrefix('/api') 书写；域间不得出现重复路径，重复由框架注册表暴露。
+ */
+import { type RouteDefinition } from 'cloudbaseone/runtime/core'
+import { exchangeRoutes } from './exchange'
+import { familyRoutes } from './family'
+import { pointRoutes } from './point'
+import { quotaRoutes } from './quota'
+import { type ApiPayload, type ApiScope } from '../lib/response'
+
+/** 全部业务路由：身份与家庭、积分、兑换预支、点数配额 */
+export const apiRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
+    ...familyRoutes,
+    ...pointRoutes,
+    ...exchangeRoutes,
+    ...quotaRoutes,
+]
