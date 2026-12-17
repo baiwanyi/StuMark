@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "首页",
-  "usingComponents": {
-    "child-selector": "/components/child-selector/child-selector",
-    "pc-layout": "/components/pc-layout/pc-layout",
-    "t-icon": "tdesign-miniprogram/icon/icon"
-  }
-}

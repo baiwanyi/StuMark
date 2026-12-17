@@ -1,4 +1,0 @@
-<view class="share-card">
-    <canvas type="2d" id="shareCanvas" class="share-card__canvas"></canvas>
-    <t-button theme="primary" block bind:tap="save">保存到相册</t-button>
-</view>

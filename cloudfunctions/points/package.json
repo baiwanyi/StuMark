@@ -1,7 +1,0 @@
-{
-  "name": "study-points",
-  "version": "1.0.0",
-  "description": "学迹Plus 积分记录与汇总云函数",
-  "main": "index.js",
-  "license": "UNLICENSED"
-}

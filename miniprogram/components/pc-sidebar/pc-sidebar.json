@@ -1,6 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "child-selector": "/components/child-selector/child-selector"
-  }
-}
