@@ -1,0 +1,23 @@
+<view wx:if="{{visible}}" class="pin-mask" bindtap="onMaskTap">
+    <view class="pin-dialog card" catchtap="">
+        <text class="section-title">代操作验证</text>
+        <text class="text-secondary">请输入 {{childName}} 的 6 位 PIN 以代其操作</text>
+        <input
+            class="pin-input"
+            type="number"
+            password
+            maxlength="6"
+            placeholder="6 位数字 PIN"
+            value="{{pin}}"
+            bindinput="onPinInput"
+            bindconfirm="onConfirm"
+            confirm-type="done"
+        />
+        <view wx:if="{{errorMessage}}" class="pin-error">{{errorMessage}}</view>
+        <view class="row-actions">
+            <t-button size="small" variant="outline" disabled="{{busy}}" bind:click="onCancel">取消</t-button>
+            <t-button theme="primary" size="small" loading="{{busy}}" bind:click="onConfirm">确认</t-button>
+        </view>
+        <text class="text-secondary pin-hint">票据 30 分钟内有效，可在「我的」中退出代操作。</text>
+    </view>
+</view>

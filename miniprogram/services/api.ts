@@ -8,7 +8,7 @@
 import { type ApiEnvelope, type ApiErrorCode } from '../shared/types/api'
 import { API_PREFIX, type RouteDomain } from '../shared/types/constants'
 import { isNonEmptyString } from '../shared/utils/format'
-import { getSession } from '../store/session'
+import { getSession, setSession } from '../store/session'
 import { API_FUNCTION_NAME, API_TIMEOUT_MS } from '../utils/config'
 import { createRequestId } from '../utils/request-id'
 
@@ -105,15 +105,23 @@ async function invokeCloudFunction(event: ApiRequestEvent, requestId: string): P
 }
 
 /** 调用业务 api 云函数：返回包络中的 data，业务失败或传输失败抛 ApiClientError */
-export async function callApi<TData = unknown>(domain: RouteDomain, action: string, payload?: unknown): Promise<TData> {
+export async function callApi<TData = unknown>(
+    domain: RouteDomain,
+    action: string,
+    payload?: unknown,
+    options?: { readonly skipActAs?: boolean },
+): Promise<TData> {
     const requestId = createRequestId()
-    const accessToken = getSession().accessToken
+    const session = getSession()
     const headers: Record<string, string> = {
         'content-type': 'application/json',
         'x-request-id': requestId,
     }
-    if (accessToken !== null) {
-        headers['authorization'] = `Bearer ${accessToken}`
+    if (session.accessToken !== null) {
+        headers['authorization'] = `Bearer ${session.accessToken}`
+    }
+    if (options?.skipActAs !== true && session.actAsTicket !== null) {
+        headers['x-act-as-ticket'] = session.actAsTicket
     }
     const event: ApiRequestEvent = {
         httpMethod: 'POST',
@@ -125,6 +133,9 @@ export async function callApi<TData = unknown>(domain: RouteDomain, action: stri
     const envelope = parseEnvelope(result, requestId)
     if (!envelope.ok || envelope.error !== null) {
         const errorCode: ApiErrorCode = envelope.error === null ? 'INTERNAL_ERROR' : envelope.error.code
+        if (errorCode === 'ACT_AS_REQUIRED') {
+            setSession({ actAsTicket: null, actAsExpired: true })
+        }
         const message =
             envelope.error !== null && isNonEmptyString(envelope.error.message)
                 ? envelope.error.message
