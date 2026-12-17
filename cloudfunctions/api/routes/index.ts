@@ -6,14 +6,20 @@
 import { type RouteDefinition } from 'cloudbaseone/runtime/core'
 import { exchangeRoutes } from './exchange'
 import { familyRoutes } from './family'
+import { libraryRoutes } from './library'
 import { pointRoutes } from './point'
 import { quotaRoutes } from './quota'
+import { stumarkRoutes } from './stumark'
+import { weeklyRoutes } from './weekly'
 import { type ApiPayload, type ApiScope } from '../lib/response'
 
-/** 全部业务路由：身份与家庭、积分、兑换预支、点数配额 */
+/** 全部业务路由：MVP 四域 + P1 学习中心/周报/题库 */
 export const apiRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     ...familyRoutes,
     ...pointRoutes,
     ...exchangeRoutes,
     ...quotaRoutes,
+    ...stumarkRoutes,
+    ...weeklyRoutes,
+    ...libraryRoutes,
 ]
