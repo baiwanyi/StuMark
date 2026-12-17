@@ -18,6 +18,23 @@
 | 版本 | 名称 | 说明 |
 | --- | --- | --- |
 | `20261217093000` | `jobs_scheduler` | 安装 `pgcrypto`/`pg_cron`/`tencentdb_scf`，创建 `cb_dispatch_jobs()` 调度函数与每分钟 cron 任务 |
+| `20261217100000` | `identity` | 身份与权限：families/members/child_profiles/绑定/家庭码/邀请/会话/同意留痕/审计，及 `cb_touch_updated_at()` 触发器 |
+| `20261217101000` | `credit` | 账本：credit_accounts/ledger/batches/price_list、subscriptions/orders/plans/credit_packs/refunds |
+| `20261217102000` | `task_point` | 作业/提交/AI 评分、积分流水/兑换/预支/月结、规则配置、AI 用量、作业对话 |
+| `20261217103000` | `ai_task` | AI 异步任务 ai_tasks 与系统开关 system_flags |
+| `20261217104000` | `business_rpc` | 业务查询/写入 RPC：身份解析与注册、孩子、积分/月结、兑换/预支、点数余额/流水/价目 |
+| `20261217105000` | `jobs_tasks` | 定时任务 RPC：月度结算、点数批次过期、账务对账 |
+
+## 种子数据
+
+`seeds/` 下按编号执行，全部 `ON CONFLICT DO NOTHING` 幂等：
+
+| 编号 | 名称 | 说明 |
+| --- | --- | --- |
+| `0001` | `plans` | 免费/标准/专业套餐初始价目 |
+| `0002` | `credit_prices` | 功能点数价目表 v1（写入 `credit_price_list`） |
+| `0003` | `credit_packs` | 积分包 S/M/L |
+| `0004` | `system_flags` | AI/支付/降级开关与每日预算默认值 |
 
 ## 定时调度配置
 
