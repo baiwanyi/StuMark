@@ -73,3 +73,32 @@ export function listTaskMessages(
 ): Promise<{ readonly items: readonly { readonly id: number; readonly role: string; readonly content: string; readonly createdAt: unknown }[] }> {
     return callApi('task', 'messages', { taskId })
 }
+
+/** 请求 AI 起名：入队后回写作业标题 */
+export function requestName(
+    taskId: number,
+    content: string,
+    requestId: string,
+): Promise<GradeResult> {
+    return callApi<GradeResult>('task', 'name', { taskId, content, requestId })
+}
+
+/** 请求 AI 出题：生成题目供页面展示 */
+export function requestQuestion(
+    subject: string,
+    grade: string,
+    type: string,
+    content: string,
+    requestId: string,
+): Promise<GradeResult> {
+    return callApi<GradeResult>('task', 'question', { subject, grade, type, content, requestId })
+}
+
+/** 请求 AI 对话回复：入队后由 worker 回写 assistant 消息 */
+export function requestChat(
+    taskId: number,
+    content: string,
+    requestId: string,
+): Promise<GradeResult> {
+    return callApi<GradeResult>('task', 'chat', { taskId, content, requestId })
+}

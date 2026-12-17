@@ -16,8 +16,9 @@
                 maxlength="4000"
                 bindinput="onContentInput"
             />
-            <view class="section" style="margin-top: 24rpx;">
-                <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSubmit">提交作业</t-button>
+            <view class="section row">
+                <t-button theme="primary" size="small" loading="{{isSubmitting}}" bind:tap="onSubmit">提交作业</t-button>
+                <t-button theme="light" size="small" loading="{{isNaming}}" bind:tap="onName">AI 起名（2 点数）</t-button>
             </view>
         </view>
         <view wx:if="{{grade}}" class="card">
@@ -25,11 +26,26 @@
             <text class="grade-value">{{grade}}</text>
             <text wx:if="{{aiScore !== null}}" class="text-secondary">得分：{{aiScore}}</text>
         </view>
+
+        <view class="card">
+            <text class="section-title">作业对话（每条 3 点数）</text>
+            <view class="chat-list">
+                <view wx:for="{{messages}}" wx:key="id" class="chat-row {{item.mine ? 'chat-row--mine' : ''}}">
+                    <text class="chat-role">{{item.mine ? '我' : 'AI'}}</text>
+                    <text class="chat-content">{{item.content}}</text>
+                </view>
+            </view>
+            <view class="row" style="margin-top: 16rpx;">
+                <input class="chat-input" placeholder="向 AI 提问" value="{{chatInput}}" bindinput="onChatInput" />
+                <t-button theme="primary" size="small" loading="{{isChatting}}" bind:tap="onSendChat">发送</t-button>
+            </view>
+        </view>
+
         <view wx:if="{{taskState.isPolling || taskState.message}}" class="card">
-            <text class="text-secondary">{{taskState.message || 'AI 正在评分…'}}</text>
+            <text class="text-secondary">{{taskState.message || 'AI 正在处理…'}}</text>
         </view>
         <view class="section" style="margin-top: 32rpx;">
-            <t-button theme="light" block disabled="{{detail.task.status !== 'submitted'}}" loading="{{isGrading}}" bind:tap="onGrade">申请 AI 评分（消耗 5 点数）</t-button>
+            <t-button theme="light" block disabled="{{detail.task.status !== 'submitted'}}" loading="{{isGrading}}" bind:tap="onGrade">申请 AI 评分（5 点数）</t-button>
         </view>
     </block>
     <view class="section" style="margin-top: 32rpx;">

@@ -1,10 +1,13 @@
 /**
- * 作业编辑页：布置作业（标题/学科/类型），保存后跳转详情页提交与评分。
- * 复用约定：表单校验复用同步生成的 shared/utils/format；提交经 services/task 的 createTask。
- * 关键约束：标题为空不允许提交；类型取白名单固定值；页面不直接调用云函数或拼接请求。
+ * 作业编辑页：布置作业（标题/学科/类型/年级），支持 AI 出题填入描述，保存后跳转详情页提交与评分。
+ * 复用约定：表单校验复用 shared/utils/format；创建与出题经 services/task；轮询复用 ai-task-polling 助手。
+ * 关键约束：标题为空不允许提交；类型取白名单固定值；出题结果以学生题目文本填入描述，不本地伪造；
+ * 页面不直接调用云函数，onUnload 停止轮询。
  */
-import { createTask } from '../../../services/task'
+import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { createTask, requestQuestion } from '../../../services/task'
 import { isNonEmptyString } from '../../../shared/utils/format'
+import { createRequestId } from '../../../utils/request-id'
 
 interface InputChangeEvent {
     readonly detail: { readonly value: string }
@@ -21,14 +24,23 @@ const TASK_TYPES = [
     { value: 'reading_note', label: '读书笔记' },
 ] as const
 
+/** AI 出题结果 */
+interface QuestionResult {
+    readonly stem?: string
+    readonly hint?: string
+}
+
 Page({
     data: {
         title: '',
         subject: '',
+        grade: '',
         content: '',
         typeIndex: 0,
         typeLabels: TASK_TYPES.map((item): string => item.label),
         isSubmitting: false,
+        isGenerating: false,
+        taskState: { isPolling: false, message: '' },
     },
     onTitleChange(event: InputChangeEvent): void {
         this.setData({ title: event.detail.value })
@@ -36,11 +48,43 @@ Page({
     onSubjectChange(event: InputChangeEvent): void {
         this.setData({ subject: event.detail.value })
     },
+    onGradeChange(event: InputChangeEvent): void {
+        this.setData({ grade: event.detail.value })
+    },
     onContentInput(event: InputChangeEvent): void {
         this.setData({ content: event.detail.value })
     },
     onTypeChange(event: PickerChangeEvent): void {
         this.setData({ typeIndex: Number(event.detail.value) || 0 })
+    },
+    async onGenerateQuestion(): Promise<void> {
+        this.setData({ isGenerating: true })
+        try {
+            const type = TASK_TYPES[this.data.typeIndex]?.value ?? 'composition'
+            const task = await requestQuestion(
+                this.data.subject.trim() || '语文',
+                this.data.grade.trim() || '五年级',
+                type,
+                this.data.content.trim(),
+                createRequestId(),
+            )
+            this.setData({ isGenerating: false })
+            startPolling(this, task.taskId, {
+                setTaskState: (state): void => this.setData({ taskState: state }),
+                onDone: (value: unknown): void => {
+                    const result = value as QuestionResult
+                    if (isNonEmptyString(result.stem)) {
+                        this.setData({ content: result.stem })
+                        wx.showToast({ title: '题目已生成', icon: 'success' })
+                    } else {
+                        wx.showToast({ title: '生成结果为空', icon: 'none' })
+                    }
+                },
+            })
+        } catch (error) {
+            this.setData({ isGenerating: false })
+            wx.showToast({ title: error instanceof Error ? error.message : '出题失败', icon: 'none' })
+        }
     },
     async onSave(): Promise<void> {
         if (!isNonEmptyString(this.data.title)) {
@@ -58,5 +102,8 @@ Page({
         } finally {
             this.setData({ isSubmitting: false })
         }
+    },
+    onUnload(): void {
+        stopPolling(this)
     },
 })

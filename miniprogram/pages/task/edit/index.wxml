@@ -6,6 +6,7 @@
     <view class="card">
         <t-input label="作业标题" placeholder="例如：第三单元课后练习" value="{{title}}" bind:change="onTitleChange" />
         <t-input label="学科" placeholder="例如：语文" value="{{subject}}" bind:change="onSubjectChange" />
+        <t-input label="年级" placeholder="例如：五年级" value="{{grade}}" bind:change="onGradeChange" />
         <picker mode="selector" range="{{typeLabels}}" value="{{typeIndex}}" bindchange="onTypeChange">
             <view class="picker-row">
                 <text class="text-secondary">作业类型</text>
@@ -14,14 +15,18 @@
         </picker>
     </view>
     <view class="card">
-        <text class="section-title">题目描述</text>
+        <view class="row">
+            <text class="section-title">题目描述</text>
+            <t-button theme="light" size="small" loading="{{isGenerating}}" bind:tap="onGenerateQuestion">AI 出题</t-button>
+        </view>
         <textarea
             class="textarea"
-            placeholder="输入作业要求或题目内容"
+            placeholder="输入作业要求，或点击 AI 出题生成"
             value="{{content}}"
             maxlength="1000"
             bindinput="onContentInput"
         />
+        <text wx:if="{{taskState.isPolling || taskState.message}}" class="text-secondary">{{taskState.message || 'AI 正在出题…'}}</text>
     </view>
     <view class="section" style="margin-top: 32rpx;">
         <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSave">保存作业</t-button>

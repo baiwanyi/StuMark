@@ -1,13 +1,15 @@
 /**
- * 作业详情页：加载作业与最新提交，支持提交内容、请求 AI 评分并轮询评分结果。
- * 复用约定：数据经 services/task 的 getTask/submitTask/requestGrade；轮询复用 ai-task-polling 助手；
- * 请求标识复用 utils/request-id，评分结果含成长积分变化由后端落库后重新加载详情。
- * 关键约束：仅 pending 作业可提交、仅 submitted 作业可评分；AI 失败后端自动退点，前端不本地伪造评分；
- * onUnload 必须停止轮询；页面不直接调用云函数。
+ * 作业详情页：加载作业与提交，支持提交、AI 评分/起名与作业对话，均通过长任务轮询取结果。
+ * 复用约定：数据经 services/task 的 getTask、submitTask、request 系列与 listTaskMessages；轮询复用 ai-task-polling 助手；
+ * 请求标识复用 utils/request-id；评分与起名结果回写后端后重新加载详情。
+ * 关键约束：仅 pending 可提交、仅 submitted 可评分；AI 失败由后端退点，前端不本地伪造结果；
+ * 三种 AI 操作串行共用单轮询实例；onUnload 停止轮询；页面不直接调用云函数。
  */
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
-import { getTask, requestGrade, submitTask, type TaskDetail } from '../../../services/task'
+import {
+    getTask, listTaskMessages, requestChat, requestGrade, requestName, submitTask, type TaskDetail,
+} from '../../../services/task'
 import { createRequestId } from '../../../utils/request-id'
 
 interface DetailQuery {
@@ -21,6 +23,14 @@ const STATUS_TEXT: Readonly<Record<string, string>> = {
     graded: '已评分',
 }
 
+/** 对话消息展示项 */
+interface ChatRow {
+    readonly id: number
+    readonly role: string
+    readonly content: string
+    readonly mine: boolean
+}
+
 Page({
     data: {
         taskId: 0,
@@ -31,8 +41,12 @@ Page({
         content: '',
         grade: '',
         aiScore: null as number | null,
+        messages: [] as ChatRow[],
+        chatInput: '',
         isSubmitting: false,
         isGrading: false,
+        isNaming: false,
+        isChatting: false,
         errorMessage: '',
         taskState: { isPolling: false, message: '' },
     },
@@ -44,7 +58,7 @@ Page({
             return
         }
         this.setData({ taskId })
-        await this.loadDetail()
+        await Promise.all([this.loadDetail(), this.loadMessages()])
     },
     async loadDetail(): Promise<void> {
         this.setData({ errorMessage: '' })
@@ -67,8 +81,26 @@ Page({
             this.setData({ errorMessage: error instanceof Error ? error.message : '作业加载失败' })
         }
     },
+    async loadMessages(): Promise<void> {
+        try {
+            const result = await listTaskMessages(this.data.taskId)
+            this.setData({
+                messages: result.items.map((item): ChatRow => ({
+                    id: item.id,
+                    role: item.role,
+                    content: item.content,
+                    mine: item.role === 'user',
+                })),
+            })
+        } catch {
+            // 对话加载失败保留空列表
+        }
+    },
     onContentInput(event: { readonly detail: { readonly value: string } }): void {
         this.setData({ content: event.detail.value })
+    },
+    onChatInput(event: { readonly detail: { readonly value: string } }): void {
+        this.setData({ chatInput: event.detail.value })
     },
     async onSubmit(): Promise<void> {
         if (this.data.content.trim().length === 0) {
@@ -97,13 +129,50 @@ Page({
             this.setData({ isGrading: false })
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
-                onDone: (): void => {
-                    void this.loadDetail()
-                },
+                onDone: (): void => { void this.loadDetail() },
             })
         } catch (error) {
             this.setData({ isGrading: false })
             wx.showToast({ title: error instanceof Error ? error.message : '评分请求失败', icon: 'none' })
+        }
+    },
+    async onName(): Promise<void> {
+        const source = this.data.content.trim() || this.data.title.trim()
+        if (source.length === 0) {
+            wx.showToast({ title: '请先填写作业内容', icon: 'none' })
+            return
+        }
+        this.setData({ isNaming: true })
+        try {
+            const task = await requestName(this.data.taskId, source, createRequestId())
+            this.setData({ isNaming: false })
+            startPolling(this, task.taskId, {
+                setTaskState: (state): void => this.setData({ taskState: state }),
+                onDone: (): void => { void this.loadDetail() },
+            })
+        } catch (error) {
+            this.setData({ isNaming: false })
+            wx.showToast({ title: error instanceof Error ? error.message : '起名请求失败', icon: 'none' })
+        }
+    },
+    async onSendChat(): Promise<void> {
+        const text = this.data.chatInput.trim()
+        if (text.length === 0) {
+            wx.showToast({ title: '请输入对话内容', icon: 'none' })
+            return
+        }
+        this.setData({ isChatting: true, chatInput: '' })
+        try {
+            const task = await requestChat(this.data.taskId, text, createRequestId())
+            this.setData({ isChatting: false })
+            await this.loadMessages()
+            startPolling(this, task.taskId, {
+                setTaskState: (state): void => this.setData({ taskState: state }),
+                onDone: (): void => { void this.loadMessages() },
+            })
+        } catch (error) {
+            this.setData({ isChatting: false })
+            wx.showToast({ title: error instanceof Error ? error.message : '对话请求失败', icon: 'none' })
         }
     },
     onBackToList(): void {
