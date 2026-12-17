@@ -21,6 +21,7 @@ export const ROUTE_DOMAINS = [
     'stumark',
     'weekly',
     'library',
+    'ai',
     'chat',
 ] as const
 
