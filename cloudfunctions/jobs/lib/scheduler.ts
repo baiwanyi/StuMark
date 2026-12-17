@@ -7,6 +7,7 @@
  */
 import { createScheduler, type SchedulerSummary, type TaskLockStore } from 'cloudbaseone/runtime/core'
 import { getRpcClient } from './db'
+import { aiTaskRecoverTask } from '../tasks/ai-task-recover'
 import { aiTaskWorker } from '../tasks/ai-task-worker'
 import { creditReconcileTask } from '../tasks/credit-reconcile'
 import { monthlySettleTask } from '../tasks/monthly-settle'
@@ -24,7 +25,7 @@ async function createJobTaskLockStore(): Promise<TaskLockStore> {
 export async function handleTimerEvent(event: unknown): Promise<SchedulerSummary> {
     const lockStore = await createJobTaskLockStore()
     const scheduler = createScheduler({
-        tasks: [monthlySettleTask, pointExpireTask, creditReconcileTask, aiTaskWorker],
+        tasks: [monthlySettleTask, pointExpireTask, creditReconcileTask, aiTaskWorker, aiTaskRecoverTask],
         lockStore,
     })
     return scheduler.handleTimer(event)

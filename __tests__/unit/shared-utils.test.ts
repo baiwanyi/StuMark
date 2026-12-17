@@ -6,7 +6,7 @@
 import { isValidCreditAmount, sumRemainingCredits } from '@shared-utils/credit'
 import { toIsoString, toMonthKey } from '@shared-utils/date'
 import { maskName } from '@shared-utils/format'
-import { isValidPointsAmount, sumPointAmounts } from '@shared-utils/points'
+import { isValidGrade, isValidPointsAmount, pointsForGrade, sumPointAmounts } from '@shared-utils/points'
 import { describe, expect, it } from 'vitest'
 
 describe('shared-utils', () => {
@@ -29,5 +29,15 @@ describe('shared-utils', () => {
     it('昵称脱敏保留首字符', () => {
         expect(maskName('小明同学')).toBe('小***')
         expect(maskName('')).toBe('*')
+    })
+
+    it('评分等级映射到成长积分，非法等级不通过', () => {
+        expect(pointsForGrade('A+')).toBe(50)
+        expect(pointsForGrade('B')).toBe(10)
+        expect(pointsForGrade('E')).toBe(-50)
+        expect(pointsForGrade('A-')).toBeNull()
+        expect(pointsForGrade(null)).toBeNull()
+        expect(isValidGrade('A')).toBe(true)
+        expect(isValidGrade('F')).toBe(false)
     })
 })

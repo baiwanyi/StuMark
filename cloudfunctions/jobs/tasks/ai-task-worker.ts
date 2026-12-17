@@ -5,6 +5,7 @@
  * 关键约束：单轮只领取一个任务，失败隔离不影响调度器其他任务；payload 缺 content 时按无内容处理；
  * 重复领取靠租约与状态机防重；任务产出只写白名单字段，不回显 AI 原始响应。
  */
+import { pointsForGrade } from '@shared-utils/points'
 import { type ScheduledTask } from 'cloudbaseone/runtime/core'
 import { generateTaskResult, type AiTaskType } from '../lib/ai'
 import { callRpcObject } from '../lib/db'
@@ -13,7 +14,7 @@ import { callRpcObject } from '../lib/db'
 const LEASE_MS = 150_000
 /** 合法的 AI 任务类型 */
 const TASK_TYPES: readonly string[] = [
-    'quiz_generate', 'quiz_grade', 'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
+    'task_grade', 'quiz_generate', 'quiz_grade', 'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
 ]
 
 /** 领取到的任务 */
@@ -48,6 +49,32 @@ function readClaim(data: Record<string, unknown>): ClaimedTask | null {
 /** AI 产出回写业务表：按任务类型调对应 RPC */
 async function persistResult(task: ClaimedTask, result: Record<string, unknown>): Promise<Record<string, unknown>> {
     switch (task.taskType) {
+        case 'task_grade': {
+            const taskId = task.payload['taskId']
+            const submissionId = task.payload['submissionId']
+            const content = typeof task.payload['content'] === 'string' ? task.payload['content'] : ''
+            const grade = typeof result['grade'] === 'string' ? result['grade'] : ''
+            const score = typeof result['score'] === 'number' && Number.isSafeInteger(result['score']) ? result['score'] : 0
+            const comment = typeof result['comment'] === 'string' ? result['comment'] : ''
+            const pointChange = pointsForGrade(grade) ?? 0
+            if (typeof taskId === 'number' && typeof submissionId === 'number') {
+                const graded = await callRpcObject('cb_task_set_grade', {
+                    p_family_id: task.familyId,
+                    p_task_id: taskId,
+                    p_submission_id: submissionId,
+                    p_grade: grade,
+                    p_ai_score: score,
+                    p_content: comment || content,
+                    p_point_amount: pointChange,
+                    p_point_idempotency_key: `task-grade-point:${taskId}:${submissionId}`,
+                })
+                if (readBoolField(graded, 'ok')) {
+                    await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+                    return { ...result, graded: true }
+                }
+            }
+            return { ...result, graded: false }
+        }
         case 'preview_analyze': {
             const lessonId = task.payload['lessonId']
             if (typeof lessonId === 'number') {
@@ -137,7 +164,30 @@ export const aiTaskWorker: ScheduledTask = {
     },
 }
 
-/** 终态失败时按 payload.creditCost 退点（预扣由入队服务写入；未预扣则空操作） */
+/** 从 RPC 结果读取布尔字段 */
+function readBoolField(data: Record<string, unknown>, key: string): boolean {
+    return data[key] === true
+}
+
+/** 结算预扣点数：从冻结额扣减（balance 不动，frozen-cost），幂等键绑定任务 ID */
+async function settleCredit(task: ClaimedTask, cost: number): Promise<void> {
+    if (cost <= 0) return
+    await callRpcObject('cb_credit_apply', {
+        p_family_id: task.familyId,
+        p_balance_delta: 0,
+        p_frozen_delta: -cost,
+        p_idempotency_key: `settle:${task.taskType}:${task.id}`,
+        p_direction: 'debit',
+        p_biz_type: 'ai_task_settle',
+        p_biz_id: String(task.id),
+        p_amount: cost,
+        p_price_list_version: '',
+        p_platform: '',
+        p_batch_id: null,
+    })
+}
+
+/** 终态失败时按 payload.creditCost 退点：冻结额返还可用余额（balance+cost/frozen-cost） */
 async function refundIfNeeded(task: ClaimedTask, failData: Record<string, unknown>): Promise<void> {
     if (failData['status'] !== 'failed') return
     const cost = task.payload['creditCost']
@@ -145,7 +195,7 @@ async function refundIfNeeded(task: ClaimedTask, failData: Record<string, unknow
     await callRpcObject('cb_credit_apply', {
         p_family_id: task.familyId,
         p_balance_delta: cost,
-        p_frozen_delta: 0,
+        p_frozen_delta: -cost,
         p_idempotency_key: `refund:${task.taskType}:${task.id}`,
         p_direction: 'refund',
         p_biz_type: 'ai_task_refund',

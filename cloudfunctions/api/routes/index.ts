@@ -10,15 +10,17 @@ import { libraryRoutes } from './library'
 import { pointRoutes } from './point'
 import { quotaRoutes } from './quota'
 import { stumarkRoutes } from './stumark'
+import { taskRoutes } from './task'
 import { weeklyRoutes } from './weekly'
 import { type ApiPayload, type ApiScope } from '../lib/response'
 
-/** 全部业务路由：MVP 四域 + P1 学习中心/周报/题库 */
+/** 全部业务路由：MVP 五域 + P1 学习中心/周报/题库 */
 export const apiRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     ...familyRoutes,
     ...pointRoutes,
     ...exchangeRoutes,
     ...quotaRoutes,
+    ...taskRoutes,
     ...stumarkRoutes,
     ...weeklyRoutes,
     ...libraryRoutes,

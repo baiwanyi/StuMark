@@ -10,7 +10,7 @@ import type { AI } from '@cloudbase/js-sdk/ai'
 import type { AiService } from 'cloudbaseone/ai'
 
 /** 长任务类型 */
-export type AiTaskType = 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
+export type AiTaskType = 'task_grade' | 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
 
 /** AI 服务单例 */
 let cachedService: AiService | null = null
@@ -64,6 +64,8 @@ export async function generateTaskResult<T = Record<string, unknown>>(
 function buildInstruction(taskType: AiTaskType, payload: Record<string, unknown>): string {
     const content = typeof payload['content'] === 'string' ? payload['content'] : ''
     switch (taskType) {
+        case 'task_grade':
+            return `你是作文与读书笔记评分老师。请依据内容给出 A+、A、B、C、D、E 六个等级之一（字段 grade）与 0-100 的数值分（字段 score），并给出简短评语（字段 comment）。仅输出合法 JSON。内容：${content}`
         case 'quiz_generate':
             return `根据以下学习心得生成 20 道测验题（简答 10 道、单选与多选各至少 1 道，总分 100）。以 JSON 数组返回，每题含 id、type（single/multiple/short）、stem、options、score。学习心得：${content}`
         case 'quiz_grade':
