@@ -1,7 +1,8 @@
 /**
  * api 云函数唯一环境变量收口：集中读取、类型归一与必填校验，入口与业务代码不得直接读 process.env。
  * 复用约定：仅使用 Node 内置 process.env，不引入配置库；返回只读快照，避免运行期被改写。
- * 关键约束：JWT 签发密钥与微信接口凭据缺失时 fail-fast；非必填项给出确定默认值；
+ * 关键约束：环境 ID 与 JWT 签发密钥缺失时 fail-fast；微信接口凭据由后续内容安全/订阅消息阶段使用，
+ * 当前无消费方，缺失给空串不阻断启动；其余非必填项给出确定默认值；
  * 密钥不写日志、不进响应；新增键必须同步 function.config.ts 的 envKeys 声明。
  */
 
@@ -9,6 +10,10 @@
 export interface ApiConfig {
     /** CloudBase 环境 ID */
     readonly envId: string
+    /** CloudBase 地域：SDK 网关请求头 X-TCB-Region 的来源 */
+    readonly region: string
+    /** 服务端 API Key：云函数内初始化 SDK 访问 PG 的凭据 */
+    readonly apiKey: string
     /** JWT 签发密钥 */
     readonly jwtSecret: string
     /** 微信 AppId，读取上下文身份时校验来源 */
@@ -50,9 +55,11 @@ export function getApiConfig(): ApiConfig {
     if (cachedConfig === null) {
         cachedConfig = {
             envId: requireEnv('CLOUDBASE_ENV_ID'),
+            region: requireEnv('CLOUDBASE_REGION'),
+            apiKey: requireEnv('CLOUDBASE_APIKEY'),
             jwtSecret: requireEnv('JWT_SECRET'),
-            wxAppId: requireEnv('WX_APPID'),
-            wxSecret: requireEnv('WX_APPSECRET'),
+            wxAppId: readEnv('WX_APPID') ?? '',
+            wxSecret: readEnv('WX_APPSECRET') ?? '',
             jwtTtlSeconds: readPositiveInt('JWT_TTL_SECONDS', 1800),
         }
     }

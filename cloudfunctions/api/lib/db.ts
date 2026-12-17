@@ -26,7 +26,8 @@ let cachedPorts: DbPorts | null = null
 /** 获取进程内共享的数据库端口：首次调用时按配置初始化 */
 export function getDbPorts(): DbPorts {
     if (cachedPorts === null) {
-        const app = CloudBaseApp.getInstance({ env: getApiConfig().envId })
+        const config = getApiConfig()
+        const app = CloudBaseApp.getInstance({ env: config.envId, region: config.region, accessKey: config.apiKey })
         cachedPorts = {
             app,
             kv: createCloudBasePgRestKvStore(app),

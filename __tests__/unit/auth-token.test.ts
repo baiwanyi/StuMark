@@ -22,6 +22,8 @@ let assertVersion: typeof AssertTokenVersion
 
 beforeAll(async () => {
     process.env['CLOUDBASE_ENV_ID'] = 'test-env'
+    process.env['CLOUDBASE_REGION'] = 'ap-shanghai'
+    process.env['CLOUDBASE_APIKEY'] = 'unit-test-apikey'
     process.env['JWT_SECRET'] = 'unit-test-secret-with-sufficient-entropy'
     process.env['WX_APPID'] = 'wx-unit-test'
     process.env['WX_APPSECRET'] = 'unit-test-appsecret'
