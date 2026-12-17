@@ -11,6 +11,7 @@ import {
     assertResourceInScope,
     buildUserFilter,
     resolveActiveChildId,
+    resolveVisibleChildId,
     type IdentityScope,
 } from '../../cloudfunctions/api/lib/scope'
 
@@ -62,6 +63,33 @@ describe('scope', () => {
         } catch (error) {
             expect(isApiError(error)).toBe(true)
             if (isApiError(error)) expect(error.code).toBe('NOT_FOUND')
+        }
+    })
+
+    it('resolveVisibleChildId：传入可见孩子直接返回，未传回落到当前生效孩子', () => {
+        expect(resolveVisibleChildId(makeParentScope(11), 12)).toBe(12)
+        expect(resolveVisibleChildId(makeParentScope(11), undefined)).toBe(11)
+        expect(resolveVisibleChildId(makeParentScope(11), null)).toBe(11)
+    })
+
+    it('resolveVisibleChildId：多孩子家长无 actAs 目标时凭传入孩子可用', () => {
+        expect(resolveVisibleChildId(makeParentScope(null), 12)).toBe(12)
+    })
+
+    it('resolveVisibleChildId：越界孩子按 NOT_FOUND，非法类型按 VALIDATION_FAILED', () => {
+        expect(() => resolveVisibleChildId(makeParentScope(null), 99)).toThrow(ApiError)
+        expect(() => resolveVisibleChildId(makeParentScope(null), '12')).toThrow(ApiError)
+        try {
+            resolveVisibleChildId(makeParentScope(null), 99)
+        } catch (error) {
+            expect(isApiError(error)).toBe(true)
+            if (isApiError(error)) expect(error.code).toBe('NOT_FOUND')
+        }
+        try {
+            resolveVisibleChildId(makeParentScope(null), '12')
+        } catch (error) {
+            expect(isApiError(error)).toBe(true)
+            if (isApiError(error)) expect(error.code).toBe('VALIDATION_FAILED')
         }
     })
 

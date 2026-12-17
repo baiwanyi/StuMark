@@ -16,7 +16,8 @@ const listRoute: RouteDefinition<ApiScope, ApiPayload> = {
     handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
         const body = readBody(ctx)
         const paging = normalizePaging(body['limit'], body['offset'])
-        const result = await listPoints(requireIdentity(ctx.scope), paging)
+        const childId = body['childId']
+        const result = await listPoints(requireIdentity(ctx.scope), paging, typeof childId === 'number' ? childId : undefined)
         return okResult(ctx.scope, result)
     },
 }
@@ -28,7 +29,12 @@ const summaryRoute: RouteDefinition<ApiScope, ApiPayload> = {
     guards: createAuthGuards('point/summary', ['POST']),
     handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
         const body = readBody(ctx)
-        const result = await getMonthSummary(requireIdentity(ctx.scope), body['month'])
+        const childId = body['childId']
+        const result = await getMonthSummary(
+            requireIdentity(ctx.scope),
+            body['month'],
+            typeof childId === 'number' ? childId : undefined,
+        )
         return okResult(ctx.scope, result)
     },
 }

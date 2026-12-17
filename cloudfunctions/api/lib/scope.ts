@@ -42,6 +42,20 @@ export function resolveActiveChildId(identity: IdentityScope): number {
     return identity.activeChildId
 }
 
+/** 从可选入参解析读查询目标孩子：未提供回落到当前生效孩子；越权按 NOT_FOUND 处理 */
+export function resolveVisibleChildId(identity: IdentityScope, requestedChildId: unknown): number {
+    if (requestedChildId === undefined || requestedChildId === null || requestedChildId === '') {
+        return resolveActiveChildId(identity)
+    }
+    if (typeof requestedChildId !== 'number' || !Number.isSafeInteger(requestedChildId) || requestedChildId <= 0) {
+        throw new ApiError('VALIDATION_FAILED', '孩子标识无效')
+    }
+    if (!identity.visibleChildIds.includes(requestedChildId)) {
+        throw new ApiError('NOT_FOUND', '资源不存在')
+    }
+    return requestedChildId
+}
+
 /** 构造查询范围：家庭边界固定，孩子限定为可见集合（空集合表示无可见数据） */
 export function buildUserFilter(identity: IdentityScope): UserFilter {
     return { familyId: identity.familyId, childIds: identity.visibleChildIds }

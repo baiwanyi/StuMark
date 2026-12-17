@@ -4,6 +4,7 @@
  * 关键约束：周次由 shared/utils/weekly 的 ISO 周计算；页面不直接调用云函数；空态提供新建动作。
  */
 import { waitForBootstrapped } from '../../../../app'
+import { getSelectedChildId } from '../../../../services/child-scope'
 import { listWeekly, type WeeklySummary } from '../../../../services/learning'
 import { isoWeekKey, isoWeekNumber } from '../../../../shared/utils/weekly'
 
@@ -23,7 +24,7 @@ Page({
     async loadReports(year: number): Promise<void> {
         this.setData({ isLoading: true })
         try {
-            const result = await listWeekly(year)
+            const result = await listWeekly(year, 20, 0, getSelectedChildId())
             this.setData({ reports: [...result.items] })
         } catch {
             this.setData({ reports: [] })

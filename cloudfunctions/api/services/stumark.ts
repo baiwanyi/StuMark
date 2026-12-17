@@ -3,13 +3,14 @@
  * 复用约定：类型与 @shared-types/stumark 对齐；预习/心得完整度门控与测验限时由服务端裁决；
  * AI 出题/批改/评估/预习分析均入队 ai_tasks 由 jobs worker 处理；令牌版本校验复用 family 服务。
  * 关键约束：测验 deadline_at 为唯一时间源（服务端计算）；心得评估≥80 才解锁测验；
- * 目标孩子由 actAs 解析；返回 DTO 白名单收窄，不暴露数据库行。
+ * 写操作目标孩子由 actAs 解析，课程列表读查询经 resolveVisibleChildId 校验可切换孩子且越界按 NOT_FOUND；
+ * 返回 DTO 白名单收窄，不暴露数据库行。
  */
 
 import { assertIdentityCurrent } from './family'
 import { ApiError } from '../lib/errors'
 import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
-import { type IdentityScope, resolveActiveChildId } from '../lib/scope'
+import { type IdentityScope, resolveActiveChildId, resolveVisibleChildId } from '../lib/scope'
 
 /** 测验限时：45 分钟 */
 const QUIZ_DURATION_MS = 45 * 60 * 1000
@@ -82,9 +83,10 @@ export async function listLessons(
     identity: IdentityScope,
     limit: number,
     offset: number,
+    childIdInput?: unknown,
 ): Promise<{ readonly total: number; readonly items: readonly LessonDto[] }> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const data = await callRpcObject('cb_lesson_list', {
         p_family_id: identity.familyId,
         p_child_id: childId,

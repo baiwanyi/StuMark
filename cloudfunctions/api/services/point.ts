@@ -1,13 +1,13 @@
 /**
  * point 域服务：积分流水分页查询与月度汇总查询，复用 lib/points 的月结纯规则与 RPC 数据访问。
  * 复用约定：数据经 cb_point_list / cb_month_summary_get RPC 获取，租户边界用 family_id+child_id 强制过滤；
- * 目标孩子由 lib/scope 解析 actAs 结果，服务层不信任客户端传入的孩子标识。
- * 关键约束：每条查询先做令牌版本二次校验；返回 DTO 只含白名单字段；月结不存在时 found=false。
+ * 目标孩子经 lib/scope 的 resolveVisibleChildId 校验：未传回落到 actAs 结果，传入须在可见集合内。
+ * 关键约束：每条查询先做令牌版本二次校验；越界孩子按 NOT_FOUND；返回 DTO 只含白名单字段；月结不存在时 found=false。
  */
 import { toMonthKey } from '@shared-utils/date'
 import { assertIdentityCurrent } from './family'
 import { callRpcObject, readInt, readObjectArray } from '../lib/rpc'
-import { type IdentityScope, resolveActiveChildId } from '../lib/scope'
+import { type IdentityScope, resolveVisibleChildId } from '../lib/scope'
 
 /** 积分记录 DTO */
 export interface PointRecordDto {
@@ -43,9 +43,10 @@ export function normalizePaging(limit: unknown, offset: unknown): { readonly lim
 export async function listPoints(
     identity: IdentityScope,
     paging: { readonly limit: number; readonly offset: number },
+    childIdInput?: unknown,
 ): Promise<{ readonly total: number; readonly items: readonly PointRecordDto[] }> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const data = await callRpcObject('cb_point_list', {
         p_family_id: identity.familyId,
         p_child_id: childId,
@@ -67,9 +68,10 @@ export async function listPoints(
 export async function getMonthSummary(
     identity: IdentityScope,
     monthInput: unknown,
+    childIdInput?: unknown,
 ): Promise<MonthSummaryDto> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const month = typeof monthInput === 'string' && /^\d{4}-\d{2}$/u.test(monthInput)
         ? monthInput
         : toMonthKey(Date.now())

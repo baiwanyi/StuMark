@@ -3,6 +3,7 @@
  * 复用约定：数据经 services/learning 的 listLessons/upsertLesson，进入课程详情按 id 跳转。
  * 关键约束：学科从固定白名单选择；得分按 <80 红、80-89 绿、≥90 金着色；页面不直接调用云函数。
  */
+import { getSelectedChildId } from '../../../../services/child-scope'
 import { listLessons, upsertLesson, type LessonSummary } from '../../../../services/learning'
 
 /** 学科选项 */
@@ -44,7 +45,7 @@ Page({
     async loadLessons(): Promise<void> {
         this.setData({ isLoading: true, errorMessage: '' })
         try {
-            const result = await listLessons()
+            const result = await listLessons(20, 0, getSelectedChildId())
             const lessons: CourseItem[] = result.items.map((item) => ({
                 ...item,
                 previewClass: scoreClass(item.previewScore),

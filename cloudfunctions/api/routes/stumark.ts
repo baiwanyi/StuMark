@@ -48,7 +48,7 @@ const lessonListRoute: RouteDefinition<ApiScope, ApiPayload> = {
     handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
         const body = readBody(ctx)
         const paging = normalizePaging(body['limit'], body['offset'])
-        const result = await listLessons(requireIdentity(ctx.scope), paging.limit, paging.offset)
+        const result = await listLessons(requireIdentity(ctx.scope), paging.limit, paging.offset, body['childId'])
         return okResult(ctx.scope, result)
     },
 }
