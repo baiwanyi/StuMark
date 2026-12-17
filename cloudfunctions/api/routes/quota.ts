@@ -6,7 +6,7 @@
 import { type RouteDefinition } from 'cloudbaseone/runtime/core'
 import { type ApiPayload, type ApiScope, okResult, readBody, requireIdentity } from '../lib/response'
 import { createAuthGuards } from '../middleware/auth'
-import { getBalance, listLedger, listPrices } from '../services/quota'
+import { getBalance, listBatches, listLedger, listPrices } from '../services/quota'
 
 /** 点数余额查询 */
 const balanceRoute: RouteDefinition<ApiScope, ApiPayload> = {
@@ -31,6 +31,17 @@ const ledgerRoute: RouteDefinition<ApiScope, ApiPayload> = {
     },
 }
 
+/** 批次构成查询 */
+const batchesRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/quota/batches',
+    guards: createAuthGuards('quota/batches', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const result = await listBatches(requireIdentity(ctx.scope))
+        return okResult(ctx.scope, result)
+    },
+}
+
 /** 生效价目查询 */
 const pricesRoute: RouteDefinition<ApiScope, ApiPayload> = {
     method: '*',
@@ -45,5 +56,6 @@ const pricesRoute: RouteDefinition<ApiScope, ApiPayload> = {
 export const quotaRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     balanceRoute,
     ledgerRoute,
+    batchesRoute,
     pricesRoute,
 ]

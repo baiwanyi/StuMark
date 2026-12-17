@@ -34,6 +34,19 @@ export interface CreditPriceDto {
     readonly version: string
 }
 
+/** 点数批次 DTO */
+export interface CreditBatchDto {
+    readonly id: number
+    readonly source: string
+    readonly remaining: number
+    readonly total: number
+    readonly expiresAt: unknown
+    readonly expiringSoon: boolean
+}
+
+/** 即将过期提醒窗口（天）：与消费积分规则 A5 的提前提醒口径一致 */
+const EXPIRING_SOON_DAYS = 7
+
 /** 查询点数余额：账户主体为家庭 */
 export async function getBalance(identity: IdentityScope): Promise<CreditBalanceDto> {
     await assertIdentityCurrent(identity)
@@ -67,6 +80,25 @@ export async function listLedger(
         createdAt: item['createdAt'] ?? null,
     }))
     return { total: readInt(data['total']) ?? items.length, items }
+}
+
+/** 查询有效批次构成：即将过期优先、到期时间升序，提醒标记由服务端计算 */
+export async function listBatches(identity: IdentityScope): Promise<{ readonly items: readonly CreditBatchDto[] }> {
+    await assertIdentityCurrent(identity)
+    const data = await callRpcObject('cb_credit_batch_list', {
+        p_family_id: identity.familyId,
+        p_now: new Date().toISOString(),
+        p_soon_days: EXPIRING_SOON_DAYS,
+    })
+    const items = readObjectArray(data['items']).map((item): CreditBatchDto => ({
+        id: readInt(item['id']) ?? 0,
+        source: typeof item['source'] === 'string' ? item['source'] : '',
+        remaining: readInt(item['remaining']) ?? 0,
+        total: readInt(item['total']) ?? 0,
+        expiresAt: item['expiresAt'] ?? null,
+        expiringSoon: item['expiringSoon'] === true,
+    }))
+    return { items }
 }
 
 /** 查询当前生效价目表 */

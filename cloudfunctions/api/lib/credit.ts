@@ -40,6 +40,8 @@ export interface LedgerApplyInput {
     readonly priceListVersion?: string
     readonly platform?: string
     readonly batchId?: number | null
+    /** debit/refund 定位原 reserve 流水，用于批次占用释放/回补 */
+    readonly reserveLedgerId?: number | null
 }
 
 /** 由方向推导余额变更：发放类增可用，预扣移入冻结，结算减冻结，退回返可用，过期减可用 */
@@ -112,6 +114,7 @@ export async function applyLedger(input: LedgerApplyInput): Promise<LedgerApplyR
         p_price_list_version: input.priceListVersion ?? '',
         p_platform: input.platform ?? '',
         p_batch_id: input.batchId ?? null,
+        p_reserve_ledger_id: input.reserveLedgerId ?? null,
     })
     if (response.error !== null && response.error !== undefined) {
         throw new ApiError('INTERNAL_ERROR', '账本写入失败')

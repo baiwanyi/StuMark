@@ -1,7 +1,7 @@
 /**
  * 业务纯规则单元测试：覆盖分页归一化、兑换类型校验、预支还款计算与定时任务时间窗口。
  * 复用约定：只调用 services 与 jobs/lib 中的纯函数，不访问数据库、环境变量或 RPC。
- * 关键约束：分页边界钳制到 1-100、offset 非负；月结与每日任务按 UTC 窗口判定；月份取上月/当月口径正确。
+ * 关键约束：分页边界钳制到 1-100、offset 非负；月结/每日/订阅发放按 UTC 窗口判定；月份取上月/当月口径正确。
  */
 import { describe, expect, it } from 'vitest'
 import { computeRepayment, isValidExchangeItem } from '../../cloudfunctions/api/services/exchange'
@@ -48,6 +48,13 @@ describe('定时任务时间窗口', () => {
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 2, 59))).toBe(false)
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 3, 0))).toBe(true)
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 20, 0))).toBe(true)
+    })
+
+    it('订阅发放按每日窗口运行且发放周期为当月', () => {
+        expect(isDailyTaskDue(Date.UTC(2026, 11, 1, 2, 59))).toBe(false)
+        expect(isDailyTaskDue(Date.UTC(2026, 11, 1, 3, 0))).toBe(true)
+        expect(currentMonthKey(Date.UTC(2026, 11, 1, 3, 0))).toBe('2026-12')
+        expect(currentMonthKey(Date.UTC(2027, 0, 1, 3, 0))).toBe('2027-01')
     })
 
     it('月份口径：月结取上月、汇总取当月，跨年正确', () => {

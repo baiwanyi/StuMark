@@ -1,26 +1,41 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">AI 点数余额与发放、消耗、过期明细</text>
+        <text class="page-subtitle">AI 点数余额、批次构成与发放、消耗、过期明细</text>
     </view>
     <view class="section card">
         <text class="section-title">当前余额</text>
         <text class="balance-value">{{balance}}</text>
         <text wx:if="{{frozen > 0}}" class="text-secondary">冻结中：{{frozen}}</text>
+        <view wx:if="{{isLowBalance}}" class="notice notice--warn">余额较低，AI 功能可能很快无法使用。</view>
     </view>
     <view wx:if="{{errorMessage}}" class="card">
         <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view wx:else class="section card">
-        <text class="section-title">点数流水</text>
-        <view wx:for="{{rows}}" wx:key="id" class="ledger-row">
-            <view class="row">
-                <text class="ledger-dir">{{item.direction}}</text>
-                <text class="ledger-amount">{{item.amount}}</text>
+    <block wx:else>
+        <view class="section card">
+            <text class="section-title">批次构成</text>
+            <view wx:if="{{hasExpiringSoon}}" class="notice notice--warn">有即将过期的点数，请优先使用。</view>
+            <view wx:for="{{batchRows}}" wx:key="id" class="batch-row">
+                <view class="row">
+                    <text class="batch-source">{{item.sourceText}}</text>
+                    <text class="batch-remaining">{{item.remaining}} / {{item.total}}</text>
+                </view>
+                <text class="text-secondary">到期 {{item.expiresText}}<text wx:if="{{item.expiringSoon}}"> · 即将过期</text></text>
             </view>
-            <text class="text-secondary">{{item.bizType}} · {{item.timeText}} · 余额 {{item.balanceAfter}}</text>
+            <empty-state wx:if="{{batchRows.length === 0}}" title="暂无有效批次" description="套餐发放与体验赠送会形成点数批次。" />
         </view>
-        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无点数流水" description="套餐发放与 AI 消耗会记录在这里。" />
-        <button wx:if="{{hasMore}}" class="btn btn-ghost btn-block" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
-    </view>
+        <view class="section card">
+            <text class="section-title">点数流水</text>
+            <view wx:for="{{rows}}" wx:key="id" class="ledger-row">
+                <view class="row">
+                    <text class="ledger-dir">{{item.direction}}</text>
+                    <text class="ledger-amount">{{item.amount}}</text>
+                </view>
+                <text class="text-secondary">{{item.bizType}} · {{item.timeText}} · 余额 {{item.balanceAfter}}</text>
+            </view>
+            <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无点数流水" description="套餐发放与 AI 消耗会记录在这里。" />
+            <button wx:if="{{hasMore}}" class="btn btn-ghost btn-block" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
+        </view>
+    </block>
 </view>
