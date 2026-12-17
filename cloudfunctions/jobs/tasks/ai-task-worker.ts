@@ -1,7 +1,7 @@
 /**
  * aiTaskWorker 任务：每分钟领取一个排队中的 AI 长任务，调用 AI 生成结构化结果并回写业务表。
  * 复用约定：领取/成功/失败经 cb_ai_task_* RPC（行锁 SKIP LOCKED + 租约），AI 调用走 lib/ai 的 cloudbaseone/ai；
- * 业务回写按 taskType 调对应 RPC（周报分析/心得评估/测验出题）；失败由 fail RPC 计数重试≤2次并退点。
+ * 业务回写按 taskType 调对应 RPC（周报分析与对话、心得评估、测验出题）；失败由 fail RPC 计数重试≤2次并退点。
  * 关键约束：单轮只领取一个任务，失败隔离不影响调度器其他任务；payload 缺 content 时按无内容处理；
  * 重复领取靠租约与状态机防重；任务产出只写白名单字段，不回显 AI 原始响应。
  */
@@ -14,8 +14,8 @@ import { callRpcObject } from '../lib/db'
 const LEASE_MS = 150_000
 /** 合法的 AI 任务类型 */
 const TASK_TYPES: readonly string[] = [
-    'task_grade', 'task_name', 'task_question', 'task_chat', 'quiz_generate', 'quiz_grade',
-    'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
+    'task_grade', 'task_name', 'task_question', 'task_chat', 'weekly_analyze', 'weekly_chat',
+    'quiz_generate', 'quiz_grade', 'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
 ]
 
 /** 领取到的任务 */
@@ -114,6 +114,47 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
         case 'task_question':
             await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
             return result
+        case 'weekly_analyze': {
+            const reportId = task.payload['reportId']
+            if (typeof reportId === 'number') {
+                const analysis = {
+                    praise: typeof result['praise'] === 'string' ? result['praise'] : '',
+                    difficulties: typeof result['difficulties'] === 'string' ? result['difficulties'] : '',
+                    goalSuggestions: typeof result['goalSuggestions'] === 'string' ? result['goalSuggestions'] : '',
+                    evaluation: typeof result['evaluation'] === 'string' ? result['evaluation'] : '',
+                }
+                const updated = await callRpcObject('cb_weekly_set_analysis', {
+                    p_family_id: task.familyId,
+                    p_report_id: reportId,
+                    p_analysis: analysis,
+                })
+                if (!readBoolField(updated, 'ok')) {
+                    throw new Error('AI 分析结果回写失败')
+                }
+                await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+                return { ...result, analyzed: true }
+            }
+            throw new Error('AI 分析结果缺少周报标识')
+        }
+        case 'weekly_chat': {
+            const reportId = task.payload['reportId']
+            const reply = typeof result['reply'] === 'string' ? result['reply'].trim() : ''
+            if (typeof reportId === 'number' && reply.length > 0) {
+                const replied = await callRpcObject('cb_weekly_message_add', {
+                    p_family_id: task.familyId,
+                    p_child_id: task.payload['childId'] ?? 0,
+                    p_report_id: reportId,
+                    p_role: 'assistant',
+                    p_content: reply,
+                })
+                if (typeof replied['messageId'] !== 'number') {
+                    throw new Error('AI 对话回复回写失败')
+                }
+                await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+                return { reply, replied: true }
+            }
+            throw new Error('AI 对话回复缺少周报标识')
+        }
         case 'preview_analyze': {
             const lessonId = task.payload['lessonId']
             if (typeof lessonId === 'number') {
@@ -208,7 +249,13 @@ function readBoolField(data: Record<string, unknown>, key: string): boolean {
     return data[key] === true
 }
 
-/** 结算预扣点数：从冻结额扣减（balance 不动，frozen-cost），幂等键绑定任务 ID */
+/** 读取 payload 中的预扣流水 ID：批次占用释放/回补的定位键 */
+function readReserveLedgerId(payload: Record<string, unknown>): number | null {
+    const value = payload['_reserveLedgerId']
+    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
+/** 结算预扣点数：从冻结额扣减（balance 不动，frozen-cost），并释放对应批次占用 */
 async function settleCredit(task: ClaimedTask, cost: number): Promise<void> {
     if (cost <= 0) return
     await callRpcObject('cb_credit_apply', {
@@ -223,10 +270,11 @@ async function settleCredit(task: ClaimedTask, cost: number): Promise<void> {
         p_price_list_version: '',
         p_platform: '',
         p_batch_id: null,
+        p_reserve_ledger_id: readReserveLedgerId(task.payload),
     })
 }
 
-/** 终态失败时按 payload.creditCost 退点：冻结额返还可用余额（balance+cost/frozen-cost） */
+/** 终态失败时按 payload.creditCost 退点：冻结额返还可用余额并回补批次占用 */
 async function refundIfNeeded(task: ClaimedTask, failData: Record<string, unknown>): Promise<void> {
     if (failData['status'] !== 'failed') return
     const cost = task.payload['creditCost']
@@ -243,5 +291,6 @@ async function refundIfNeeded(task: ClaimedTask, failData: Record<string, unknow
         p_price_list_version: '',
         p_platform: '',
         p_batch_id: null,
+        p_reserve_ledger_id: readReserveLedgerId(task.payload),
     })
 }

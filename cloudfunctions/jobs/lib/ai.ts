@@ -10,7 +10,7 @@ import type { AI } from '@cloudbase/js-sdk/ai'
 import type { AiService } from 'cloudbaseone/ai'
 
 /** 长任务类型 */
-export type AiTaskType = 'task_grade' | 'task_name' | 'task_question' | 'task_chat' | 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
+export type AiTaskType = 'task_grade' | 'task_name' | 'task_question' | 'task_chat' | 'weekly_analyze' | 'weekly_chat' | 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
 
 /** AI 服务单例 */
 let cachedService: AiService | null = null
@@ -81,6 +81,14 @@ export function buildInstruction(taskType: AiTaskType, payload: Record<string, u
                 ? payload['history'].filter((item): item is string => typeof item === 'string').slice(-8).join('\n')
                 : ''
             return `你是作业辅导助手，依据作业内容耐心答疑，可给出示范但先引导孩子思考。返回 JSON：{"reply": "..."}。作业内容：${content}。对话记录：${history}`
+        }
+        case 'weekly_analyze':
+            return `你是周报分析老师。请依据学生周报内容生成鼓励性分析，返回 JSON：{"praise":"表扬与鼓励","difficulties":"针对困难的建议","goalSuggestions":"目标规划建议","evaluation":"总体评价"}。语气积极、具体、适合 3-15 岁儿童。周报内容：${content}`
+        case 'weekly_chat': {
+            const history = Array.isArray(payload['history'])
+                ? payload['history'].filter((item): item is string => typeof item === 'string').slice(-8).join('\n')
+                : ''
+            return `你是周报辅导助手，依据周报内容耐心回应学生的追问。返回 JSON：{"reply":"..."}。周报内容：${content}。对话记录：${history}`
         }
         case 'quiz_generate':
             return `根据以下学习心得生成 20 道测验题（简答 10 道、单选与多选各至少 1 道，总分 100）。以 JSON 数组返回，每题含 id、type（single/multiple/short）、stem、options、score。学习心得：${content}`

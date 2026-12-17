@@ -53,6 +53,7 @@ const listRoute: RouteDefinition<ApiScope, ApiPayload> = {
             body['status'],
             body['limit'],
             body['offset'],
+            body['childId'],
         )
         return okResult(ctx.scope, result)
     },
@@ -65,7 +66,7 @@ const detailRoute: RouteDefinition<ApiScope, ApiPayload> = {
     guards: createAuthGuards('task/get', ['POST']),
     handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
         const body = readBody(ctx)
-        const result = await getTask(requireIdentity(ctx.scope), readNumber(body, 'taskId'))
+        const result = await getTask(requireIdentity(ctx.scope), readNumber(body, 'taskId'), body['childId'])
         return okResult(ctx.scope, result)
     },
 }
@@ -181,7 +182,7 @@ const messagesRoute: RouteDefinition<ApiScope, ApiPayload> = {
     guards: createAuthGuards('task/messages', ['POST']),
     handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
         const body = readBody(ctx)
-        const result = await listTaskMessages(requireIdentity(ctx.scope), readNumber(body, 'taskId'))
+        const result = await listTaskMessages(requireIdentity(ctx.scope), readNumber(body, 'taskId'), body['childId'])
         return okResult(ctx.scope, result)
     },
 }

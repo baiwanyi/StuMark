@@ -1,5 +1,5 @@
 /**
- * weekly 域路由：周报保存/列表/详情、对话消息、AI 分析任务，均为 Bearer 鉴权。
+ * weekly 域路由：周报保存/列表/详情、对话消息、AI 分析与对话任务，均为 Bearer 鉴权。
  * 复用约定：守卫复用 middleware/auth，服务委托 services/weekly，响应经 lib/response 组装；
  * 周报表单在 handler 内白名单读取后交给服务层校验。
  * 关键约束：目标孩子由 actAs 决定；分页与年/周参数白名单收窄；AI 分析只入队不在此生成。
@@ -9,7 +9,7 @@ import { type RouteDefinition } from 'cloudbaseone/runtime/core'
 import { type ApiPayload, type ApiScope, okResult, readBody, requireIdentity } from '../lib/response'
 import { createAuthGuards } from '../middleware/auth'
 import { normalizePaging } from '../services/point'
-import { addMessage, getReport, listMessages, listReports, requestAnalysis, upsertReport } from '../services/weekly'
+import { addMessage, getReport, listMessages, listReports, requestAnalysis, requestChat, upsertReport } from '../services/weekly'
 
 /** 从请求体读取字符串 */
 function readString(body: Record<string, unknown>, key: string): string {
@@ -69,7 +69,7 @@ const listRoute: RouteDefinition<ApiScope, ApiPayload> = {
         const paging = normalizePaging(body['limit'], body['offset'])
         const year = body['year']
         const result = await listReports(requireIdentity(ctx.scope),
-            typeof year === 'number' ? year : 0, paging.limit, paging.offset)
+            typeof year === 'number' ? year : 0, paging.limit, paging.offset, body['childId'])
         return okResult(ctx.scope, result)
     },
 }
@@ -135,6 +135,24 @@ const analyzeRoute: RouteDefinition<ApiScope, ApiPayload> = {
     },
 }
 
+/** 请求 AI 对话回复：入队 weekly_chat，回复由 worker 回写 */
+const chatRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/weekly/chat',
+    guards: createAuthGuards('weekly/chat', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const body = readBody(ctx)
+        const reportId = body['reportId']
+        const result = await requestChat(
+            requireIdentity(ctx.scope),
+            typeof reportId === 'number' ? reportId : 0,
+            readString(body, 'content'),
+            readString(body, 'requestId'),
+        )
+        return okResult(ctx.scope, result)
+    },
+}
+
 export const weeklyRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     upsertRoute,
     listRoute,
@@ -142,4 +160,5 @@ export const weeklyRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     messagesRoute,
     messageAddRoute,
     analyzeRoute,
+    chatRoute,
 ]

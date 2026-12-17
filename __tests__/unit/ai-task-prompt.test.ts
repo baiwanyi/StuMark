@@ -1,5 +1,5 @@
 /**
- * 作业 AI 长任务提示词纯规则测试：覆盖起名、出题、对话三种任务类型的提示词构造。
+ * AI 长任务提示词纯规则测试：覆盖作业起名/出题/对话与周报分析/对话的提示词构造。
  * 复用约定：直接导入 jobs/lib/ai 的 buildInstruction 纯函数，不访问 SDK、配置或网络。
  * 关键约束：提示词包含任务要素并要求 JSON 输出；出题区分学科年级类型，对话携带历史；
  * 不验证模型真实响应，仅验证提示词构造这一确定性环节。
@@ -41,5 +41,30 @@ describe('作业 AI 任务提示词', () => {
         expect(buildInstruction('task_name', {})).toContain('语文')
         expect(buildInstruction('task_question', {})).toContain('五年级')
         expect(buildInstruction('task_chat', {})).toContain('reply')
+    })
+
+    it('周报分析提示词含四个分析字段与周报内容', () => {
+        const text = buildInstruction('weekly_analyze', { content: '本周学会了分数运算' })
+        expect(text).toContain('praise')
+        expect(text).toContain('difficulties')
+        expect(text).toContain('goalSuggestions')
+        expect(text).toContain('evaluation')
+        expect(text).toContain('本周学会了分数运算')
+        expect(text).toContain('JSON')
+    })
+
+    it('周报对话提示词携带历史与周报内容并要求 JSON 回复', () => {
+        const text = buildInstruction('weekly_chat', {
+            content: 'SMART: specific: 每天练题',
+            history: ['user: 目标怎么定', 'assistant: 先定小目标'],
+        })
+        expect(text).toContain('reply')
+        expect(text).toContain('每天练题')
+        expect(text).toContain('目标怎么定')
+        expect(text).toContain('先定小目标')
+    })
+
+    it('周报对话缺省历史不抛错', () => {
+        expect(buildInstruction('weekly_chat', {})).toContain('reply')
     })
 })

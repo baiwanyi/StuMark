@@ -1,16 +1,19 @@
 /**
  * weekly 域服务：周报 CRUD、对话消息与 AI 分析任务入队，数据走参数化 RPC 并按家庭+孩子隔离。
  * 复用约定：周报表单形状与 @shared-types/weekly 对齐，SMART 完整度复用 @shared-utils/weekly 纯函数；
- * 令牌版本二次校验复用 family 服务；AI 分析/对话属扣点长任务，统一入队由 jobs worker 处理。
- * 关键约束：目标孩子由 actAs 解析，不接受客户端自报；AI 产出不在此生成，只落 worker 回写的分析；
+ * 令牌版本二次校验复用 family 服务；AI 分析与对话统一入队由 jobs worker 生成并回写。
+ * 关键约束：写操作目标孩子由 actAs 解析，周报列表读查询经 resolveVisibleChildId 校验可切换孩子且越界按 NOT_FOUND；
+ * AI 产出不在此生成，只落 worker 回写的分析；
  * 返回 DTO 只含白名单字段，不暴露数据库行。
  */
 import { type WeeklyForm } from '@shared-types/weekly'
 import { isWeeklyFormFilled, smartGoalScore } from '@shared-utils/weekly'
 import { assertIdentityCurrent } from './family'
+import { enqueuePaidAiTask, readPrice } from './paid-ai-task'
+import { getBalance } from './quota'
 import { ApiError } from '../lib/errors'
 import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
-import { type IdentityScope, resolveActiveChildId } from '../lib/scope'
+import { type IdentityScope, resolveActiveChildId, resolveVisibleChildId } from '../lib/scope'
 
 /** 周报 upsert 入参 */
 export interface UpsertWeeklyInput {
@@ -81,9 +84,10 @@ export async function listReports(
     year: number,
     limit: number,
     offset: number,
+    childIdInput?: unknown,
 ): Promise<{ readonly total: number; readonly items: readonly WeeklySummaryDto[] }> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const data = await callRpcObject('cb_weekly_list', {
         p_family_id: identity.familyId,
         p_child_id: childId,
@@ -123,7 +127,7 @@ export async function getReport(
         childId: readInt(data['childId']) ?? 0,
         year: readInt(data['year']) ?? 0,
         weekNumber: readInt(data['weekNumber']) ?? 0,
-        form: data['form'] ?? null,
+        form: data['content'] ?? null,
         analysis: data['analysis'] ?? null,
     }
 }
@@ -168,23 +172,89 @@ export async function addMessage(
     return { messageId: readInt(data['messageId']) ?? 0 }
 }
 
-/** 请求 AI 分析：入队长任务，点数预扣由 worker 流程处理前的服务层完成 */
+/** 把周报表单序列化为 AI 分析文本：四段描述 + SMART 五维 */
+function serializeWeeklyContent(form: unknown): string {
+    if (typeof form !== 'object' || form === null || Array.isArray(form)) return ''
+    const item = form as Record<string, unknown>
+    const parts: string[] = []
+    for (const key of ['learned', 'problems', 'weakPoints', 'achievements', 'improvement'] as const) {
+        const value = item[key]
+        if (typeof value === 'string' && value.trim().length > 0) parts.push(`${key}: ${value}`)
+    }
+    const smart = item['smartGoal']
+    if (typeof smart === 'object' && smart !== null && !Array.isArray(smart)) {
+        const goal = smart as Record<string, unknown>
+        const dims = (['specific', 'measurable', 'achievable', 'relevant', 'timeBound'] as const)
+            .map((key): string => typeof goal[key] === 'string' ? `${key}: ${goal[key]}` : '')
+            .filter((text): boolean => text.length > 0)
+        if (dims.length > 0) parts.push(`SMART: ${dims.join('; ')}`)
+    }
+    return parts.join('\n')
+}
+
+/** 请求 AI 分析：读价目→预扣点数→入队长任务，payload 携带周报内容供 worker 生成 */
 export async function requestAnalysis(
     identity: IdentityScope,
     reportId: number,
     requestId: string,
-): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: identity.familyId,
-        p_child_id: childId,
-        p_task_type: 'weekly_analyze',
-        p_payload: { reportId },
-        p_idempotency_key: `weekly-analyze:${identity.familyId}:${reportId}:${requestId}`,
-    })
-    return {
-        taskId: readInt(data['taskId']) ?? 0,
-        replayed: readBool(data['replayed']),
+    if (!Number.isSafeInteger(reportId) || reportId <= 0 || requestId.trim().length === 0) {
+        throw new ApiError('VALIDATION_FAILED', '周报分析请求参数无效')
     }
+    const detail = await getReport(identity, reportId)
+    if (!detail.found) {
+        throw new ApiError('NOT_FOUND', '周报不存在')
+    }
+    const childId = resolveActiveChildId(identity)
+    const creditCost = await readPrice('weekly_analyze', 8)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'weekly_analyze',
+        actionCode: 'weekly_analyze',
+        bizId: String(reportId),
+        creditCost,
+        payload: { reportId, content: serializeWeeklyContent(detail.form) },
+    })
+    return { ...enqueued, creditCost }
+}
+
+/** 请求 AI 对话回复：先写用户消息，再读价目预扣入队 weekly_chat，回复由 worker 回写 */
+export async function requestChat(
+    identity: IdentityScope,
+    reportId: number,
+    content: string,
+    requestId: string,
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
+    await assertIdentityCurrent(identity)
+    if (!Number.isSafeInteger(reportId) || reportId <= 0 || content.trim().length === 0
+        || content.length > 4000 || requestId.trim().length === 0) {
+        throw new ApiError('VALIDATION_FAILED', '对话参数无效')
+    }
+    const detail = await getReport(identity, reportId)
+    if (!detail.found) {
+        throw new ApiError('NOT_FOUND', '周报不存在')
+    }
+    const childId = resolveActiveChildId(identity)
+    const creditCost = await readPrice('weekly_chat', 5)
+    const balance = await getBalance(identity)
+    if (balance.balance < creditCost) {
+        throw new ApiError('QUOTA_EXCEEDED', 'AI 点数不足，请先补充点数')
+    }
+    await addMessage(identity, reportId, 'user', content)
+    const messages = await listMessages(identity, reportId)
+    const history = messages.items
+        .map((item): string => `${item.role}: ${item.content}`)
+        .slice(-8)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'weekly_chat',
+        actionCode: 'weekly_chat',
+        bizId: `${reportId}:${requestId}`,
+        creditCost,
+        payload: { reportId, content: serializeWeeklyContent(detail.form), history },
+    })
+    return { ...enqueued, creditCost }
 }

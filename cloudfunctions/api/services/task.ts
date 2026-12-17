@@ -1,20 +1,20 @@
 /**
  * task 域服务：作业创建/查询/提交、内容安全预审与 AI 评分入队（预扣点数）。
  * 复用约定：数据读写走 cb_task_* 参数化 RPC，预扣与查询复用 lib/credit、quota 服务；
- * 目标孩子由 lib/scope 解析 actAs 结果，令牌版本二次校验复用 family 服务；
+ * 写操作目标孩子由 lib/scope 的 actAs 结果锁定，列表/详情/消息读查询经 resolveVisibleChildId 校验可切换孩子；
  * 等级到成长积分映射复用 @shared-utils/points，与前端展示同源。
  * 关键约束：同一作业仅评分一次，预扣/入队均以 taskId 为幂等主体；内容安全不通过不扣点不入队；
  * 余额不足抛 QUOTA_EXCEEDED 且不产生任何账本流水；返回 DTO 只含白名单字段。
  */
 import { type PermissionKey } from '@shared-types/permissions'
 import { assertIdentityCurrent } from './family'
+import { enqueuePaidAiTask, readPrice } from './paid-ai-task'
 import { normalizePaging } from './point'
-import { getBalance } from './quota'
-import { applyLedger, buildIdempotencyKey } from '../lib/credit'
+import { buildIdempotencyKey } from '../lib/credit'
 import { ApiError } from '../lib/errors'
 import { assertPermission } from '../lib/permission'
 import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
-import { type IdentityScope, resolveActiveChildId } from '../lib/scope'
+import { type IdentityScope, resolveActiveChildId, resolveVisibleChildId } from '../lib/scope'
 import { assertTextSafe } from '../lib/seccheck'
 
 /** 作业类型白名单 */
@@ -120,9 +120,10 @@ export async function listTasks(
     status: unknown,
     limit: unknown,
     offset: unknown,
+    childIdInput?: unknown,
 ): Promise<{ readonly total: number; readonly items: readonly TaskItemDto[] }> {
     await assertIdentityCurrent(identity)
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const paging = normalizePaging(limit, offset)
     const statusFilter = typeof status === 'string' && ['pending', 'submitted', 'graded'].includes(status) ? status : ''
     const data = await callRpcObject('cb_task_list', {
@@ -138,13 +139,13 @@ export async function listTasks(
     }
 }
 
-/** 作业详情：含最新提交，越权返回 found=false */
-export async function getTask(identity: IdentityScope, taskId: number): Promise<TaskDetailDto> {
+/** 作业详情：含最新提交，越权返回 found=false；写操作内部调用不传 childIdInput 时仍锁定当前生效孩子 */
+export async function getTask(identity: IdentityScope, taskId: number, childIdInput?: unknown): Promise<TaskDetailDto> {
     await assertIdentityCurrent(identity)
     if (!Number.isSafeInteger(taskId) || taskId <= 0) {
         throw new ApiError('VALIDATION_FAILED', '作业标识无效')
     }
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const data = await callRpcObject('cb_task_get', {
         p_family_id: identity.familyId,
         p_child_id: childId,
@@ -232,53 +233,6 @@ export async function requestGrade(
     return { ...enqueued, creditCost }
 }
 
-/** 通用付费 AI 入队：按 actionCode 读价目、校验余额、预扣点数并入队，返回任务标识与幂等标记 */
-async function enqueuePaidAiTask(input: {
-    readonly identity: IdentityScope
-    readonly childId: number
-    readonly taskType: string
-    readonly actionCode: string
-    readonly bizId: string
-    readonly creditCost: number
-    readonly payload: Record<string, unknown>
-}): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
-    const balance = await getBalance(input.identity)
-    if (balance.balance < input.creditCost) {
-        throw new ApiError('QUOTA_EXCEEDED', 'AI 点数不足，请先补充点数')
-    }
-    await applyLedger({
-        familyId: input.identity.familyId,
-        direction: 'reserve',
-        amount: input.creditCost,
-        bizType: input.actionCode,
-        bizId: input.bizId,
-        idempotencyKey: buildIdempotencyKey(input.identity.familyId, input.actionCode, input.bizId, 'reserve'),
-        priceListVersion: 'v1',
-        platform: '',
-        batchId: null,
-    })
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: input.identity.familyId,
-        p_child_id: input.childId,
-        p_task_type: input.taskType,
-        p_payload: input.payload,
-        p_idempotency_key: buildIdempotencyKey(input.identity.familyId, input.taskType, input.bizId, 'enqueue'),
-    })
-    return {
-        taskId: readInt(data['taskId']) ?? 0,
-        replayed: readBool(data['replayed']),
-    }
-}
-
-/** 读取当前生效的 AI 动作点数，缺失时用价目默认值 */
-async function readPrice(actionCode: string, fallback: number): Promise<number> {
-    const data = await callRpcObject('cb_credit_price_list', {})
-    const items = readObjectArray(data['items'])
-    const price = items.find((item): boolean => item['actionCode'] === actionCode)
-    const cost = price === undefined ? null : readInt(price['creditCost'])
-    return cost !== null && cost > 0 ? cost : fallback
-}
-
 /** 追加作业对话消息 */
 export async function addTaskMessage(
     identity: IdentityScope,
@@ -306,12 +260,13 @@ export async function addTaskMessage(
 export async function listTaskMessages(
     identity: IdentityScope,
     taskId: number,
+    childIdInput?: unknown,
 ): Promise<{ readonly items: readonly { readonly id: number; readonly role: string; readonly content: string; readonly createdAt: unknown }[] }> {
     await assertIdentityCurrent(identity)
     if (!Number.isSafeInteger(taskId) || taskId <= 0) {
         throw new ApiError('VALIDATION_FAILED', '作业标识无效')
     }
-    const childId = resolveActiveChildId(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
     const data = await callRpcObject('cb_task_messages', {
         p_family_id: identity.familyId,
         p_child_id: childId,

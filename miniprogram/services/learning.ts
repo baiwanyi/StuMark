@@ -1,7 +1,8 @@
 /**
  * 学习中心与周报服务：封装 stumark/weekly/ai 域接口，供分包页面按类型化方法调用。
  * 复用约定：统一经 services/api 的 callApi，入参与返回用 shared/types 的 DTO；AI 长任务以 taskId 返回供页面轮询。
- * 关键约束：页面不直接拼 API 路径；写操作携带 requestId 幂等键；目标孩子由后端 actAs 决定，前端不传 childId。
+ * 关键约束：页面不直接拼 API 路径；写操作携带 requestId 幂等键且目标孩子由后端 actAs 决定；
+ * 课程/周报列表读查询可传 childId 切换孩子，服务端按可见集合校验。
  */
 import { callApi } from './api'
 import {
@@ -17,10 +18,11 @@ interface PagedResult<T> {
     readonly items: readonly T[]
 }
 
-/** AI 任务入队结果 */
+/** AI 任务入队结果：creditCost 为本次预扣点数，供页面提示消耗 */
 interface TaskResult {
     readonly taskId: number
     readonly replayed: boolean
+    readonly creditCost?: number
 }
 
 /** AI 任务状态 */
@@ -49,9 +51,9 @@ export interface WeeklySummary {
     readonly hasAnalysis: boolean
 }
 
-/** 课程列表 */
-export function listLessons(limit = 20, offset = 0): Promise<PagedResult<LessonSummary>> {
-    return callApi<PagedResult<LessonSummary>>('stumark', 'lessons', { limit, offset })
+/** 课程列表：childId 由家长切换孩子时传入 */
+export function listLessons(limit = 20, offset = 0, childId?: number): Promise<PagedResult<LessonSummary>> {
+    return callApi<PagedResult<LessonSummary>>('stumark', 'lessons', childId === undefined ? { limit, offset } : { limit, offset, childId })
 }
 
 /** 创建或更新课程 */
@@ -123,9 +125,9 @@ export function getQuiz(quizId: number): Promise<{ readonly found: boolean } & P
     return callApi('stumark', 'quiz-get', { quizId })
 }
 
-/** 周报列表 */
-export function listWeekly(year: number, limit = 20, offset = 0): Promise<PagedResult<WeeklySummary>> {
-    return callApi<PagedResult<WeeklySummary>>('weekly', 'list', { year, limit, offset })
+/** 周报列表：childId 由家长切换孩子时传入 */
+export function listWeekly(year: number, limit = 20, offset = 0, childId?: number): Promise<PagedResult<WeeklySummary>> {
+    return callApi<PagedResult<WeeklySummary>>('weekly', 'list', childId === undefined ? { year, limit, offset } : { year, limit, offset, childId })
 }
 
 /** 保存周报 */
@@ -146,6 +148,11 @@ export function getWeekly(reportId: number): Promise<{ readonly found: boolean }
 /** 请求周报 AI 分析 */
 export function analyzeWeekly(reportId: number, requestId: string): Promise<TaskResult> {
     return callApi('weekly', 'analyze', { reportId, requestId })
+}
+
+/** 请求周报 AI 对话回复：入队后由 worker 回写 assistant 消息 */
+export function chatWeekly(reportId: number, content: string, requestId: string): Promise<TaskResult> {
+    return callApi('weekly', 'chat', { reportId, content, requestId })
 }
 
 /** 周报对话消息 */
