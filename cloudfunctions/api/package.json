@@ -1,5 +1,5 @@
 {
-    "name": "@study/cf-api",
+    "name": "@stumark/cf-api",
     "version": "1.0.0",
     "private": true,
     "description": "唯一业务 Web 函数：统一出口 /api/*",

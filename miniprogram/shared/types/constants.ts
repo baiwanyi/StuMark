@@ -18,7 +18,7 @@ export const ROUTE_DOMAINS = [
     'admin',
     'privacy',
     'pay',
-    'study',
+    'stumark',
     'weekly',
     'library',
     'chat',

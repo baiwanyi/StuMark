@@ -1,8 +1,8 @@
 {
-    "name": "@study/miniprogram",
+    "name": "@stumark/miniprogram",
     "version": "1.0.0",
     "private": true,
-    "description": "学迹Plus 微信小程序（原生 TypeScript + TDesign 按需）",
+    "description": "学迹 微信小程序（原生 TypeScript + TDesign 按需）",
     "scripts": {
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },

@@ -1,5 +1,5 @@
 {
-    "name": "@study/cf-jobs",
+    "name": "@stumark/cf-jobs",
     "version": "1.0.0",
     "private": true,
     "description": "唯一定时任务函数：按时间窗口分发定时任务",

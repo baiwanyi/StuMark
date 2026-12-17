@@ -1,5 +1,5 @@
 {
-    "navigationBarTitleText": "学迹Plus",
+    "navigationBarTitleText": "学迹",
     "usingComponents": {
         "credit-balance-bar": "../../components/credit-balance-bar/index",
         "empty-state": "../../components/empty-state/index"

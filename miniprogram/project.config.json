@@ -1,5 +1,5 @@
 {
-    "description": "学迹Plus 微信小程序",
+    "description": "学迹 微信小程序",
     "packOptions": {
         "ignore": [],
         "include": []
@@ -37,7 +37,7 @@
     "compileType": "miniprogram",
     "libVersion": "latest",
     "appid": "wx3bae45de695c56e7",
-    "projectname": "study-webian-dev",
+    "projectname": "stumark",
     "miniprogramRoot": "./",
     "condition": {},
     "editorSetting": {

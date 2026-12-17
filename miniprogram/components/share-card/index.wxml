@@ -6,5 +6,5 @@
     <view class="share-card__body">
         <slot></slot>
     </view>
-    <text class="share-card__footer">学迹Plus · 记录每一次成长</text>
+    <text class="share-card__footer">学迹 · 记录每一次成长</text>
 </view>

@@ -1,4 +1,4 @@
-# 学迹Plus（CloudBase 版）
+# 学迹（CloudBase 版）
 
 > 智能学习管理，让成长有迹可循，使每一分都闪闪发光。
 > Smart learning management makes growth traceable and every point shine.
@@ -298,9 +298,9 @@ weekly_reports        周报（user_id/week_number/year/content/analysis）
 weekly_conversations  周报对话会话（weekly_report_id/user_id）
 weekly_messages       周报对话消息（conversation_id/user_id/role/content）
 
-studynotes            学习心得（user_id/subject/topic/summary/example/stuckPoints/memoryHook/evaluation）
-studynote_conversations 学习心得对话会话（studynote_id/user_id）
-studynote_messages    学习心得对话消息（conversation_id/user_id/role/content）
+stumarknotes            学习心得（user_id/subject/topic/summary/example/stuckPoints/memoryHook/evaluation）
+stumarknote_conversations 学习心得对话会话（stumarknote_id/user_id）
+stumarknote_messages    学习心得对话消息（conversation_id/user_id/role/content）
 
 ai_usage_logs         AI 使用记录（user_id/project/task_id/task_title/tokens）
 ai_score_logs         AI 评分日志（task_id/submission_id/user_id/content/grade/ai_score/scored_at）
@@ -358,7 +358,7 @@ study.cloudbase/
 │   │   │   ├── prompts.ts      # 提示词模板
 │   │   │   ├── task.ts         # 作业 AI（评分/起名/出题/对话/示范）
 │   │   │   ├── weekly.ts       # 周报 AI（分析/对话）
-│   │   │   └── studynotes.ts   # 学习心得 AI（评估/测验）
+│   │   │   └── stumarknotes.ts   # 学习心得 AI（评估/测验）
 │   │   └── package.json        # Common Layer 依赖清单
 │   ├── auth/                   # 微信登录 + 自动注册
 │   ├── family/                 # 家庭绑定管理
@@ -367,7 +367,7 @@ study.cloudbase/
 │   ├── exchanges/              # 积分兑换
 │   ├── advances/               # 积分预支 [+ 每月1日定时触发器]
 │   ├── weekly/                 # 周报 CRUD + AI 分析/对话
-│   ├── studynotes/             # 学习心得 CRUD + AI 评估/测验
+│   ├── stumarknotes/             # 学习心得 CRUD + AI 评估/测验
 │   ├── options/                # 系统配置 CRUD
 │   ├── categories/             # 评语分类 CRUD
 │   ├── ai-usage/               # AI 使用记录查询
@@ -389,7 +389,7 @@ study.cloudbase/
 │   │   ├── tasks/              # 作业列表
 │   │   ├── mindmap/            # 思维导图（WebView SimpleMindMap）
 │   │   ├── weekly/             # 周报
-│   │   ├── studynotes/         # 学习心得
+│   │   ├── stumarknotes/         # 学习心得
 │   │   ├── points/             # 积分记录
 │   │   ├── exchanges/          # 兑换记录
 │   │   ├── borrow/             # 积分预支
@@ -467,7 +467,7 @@ study.cloudbase/
 
 3. **发布公共层**
 
-   将 `cloudfunctions/common` 发布为 CloudBase **Layer**（如命名 `study-common`）。
+   将 `cloudfunctions/common` 发布为 CloudBase **Layer**（如命名 `stumark-common`）。
 
    ```bash
    # 在 CloudBase 控制台或通过 CLI

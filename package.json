@@ -1,10 +1,14 @@
 {
-    "name": "study-cloudbase",
+    "name": "stumark",
     "version": "1.0.0",
-    "description": "学迹Plus — CloudBase 云函数后端 + 微信小程序前端（TDesign）",
+    "description": "StuMark — CloudBase 云函数后端 + 微信小程序前端（TDesign）",
     "private": true,
     "type": "module",
     "license": "UNLICENSED",
+    "repository": {
+        "type": "git",
+        "url": "git@github.com:baiwanyi/StuMark.git"
+    },
     "scripts": {
         "cloudbase:sync": "cbf sync --list",
         "cloudbase:build": "cbf build",

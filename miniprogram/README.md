@@ -1,4 +1,4 @@
-# 学迹Plus 小程序（miniprogram）
+# 学迹 小程序（miniprogram）
 
 微信原生 TypeScript 小程序，UI 按需使用 `tdesign-miniprogram`；主包包含引导、首页、作业、积分、我的与自定义 tabBar，分包包含 `pkg-admin`（家长中心）与 `pkg-share`（分享卡）。
 

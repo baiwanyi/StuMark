@@ -230,7 +230,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 
 ### 2.9 业务表隔离列
 
-所有业务表（`tasks`、`point_records`、`point_advances`、`exchanges`、`weekly_reports`、`study_notes`、`quiz_records`、`*_messages`、`ai_usage_logs`、`rules` 等）**必须**带：
+所有业务表（`tasks`、`point_records`、`point_advances`、`exchanges`、`weekly_reports`、`stumark_notes`、`quiz_records`、`*_messages`、`ai_usage_logs`、`rules` 等）**必须**带：
 
 ```sql
 family_id  BIGINT UNSIGNED NOT NULL,

@@ -1,4 +1,4 @@
-# 学迹Plus 新建项目方案：CloudBase 小程序 + 包月消费积分
+# 学迹 新建项目方案：CloudBase 小程序 + 包月消费积分
 
 > 智能学习管理，让成长有迹可循。本文是「新建一个仅面向微信小程序、全量基于腾讯云开发 CloudBase、以包月消费积分为核心计费模型」的正式建设方案，覆盖项目定位、技术架构、功能取舍、账号权限、计费体系、案例借鉴、实施路线与上线合规，供产品、研发、法务与运营共同评审后执行。
 
@@ -70,7 +70,7 @@
    ▼
 [CloudBase 云函数 · Node.js 20 + TypeScript]
    ├─ common/ Layer：auth / db / scope / entry / errors / ai / credit
-   ├─ 业务函数：auth / family / tasks / points / exchanges / advances / weekly / study / options / privacy
+   ├─ 业务函数：auth / family / tasks / points / exchanges / advances / weekly / stumark / options / privacy
    ├─ 计费函数：billing（订单发货）/ entitlement（权益裁决）/ credit（积分账本）/ notify（对账补单）
    └─ 定时器：月度积分发放、月度还款、积分过期、日终对账、成本熔断巡检
    ▼

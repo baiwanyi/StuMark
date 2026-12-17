@@ -62,7 +62,7 @@ families（家庭组，隔离边界，tenant）
 
 现有业务语义是「一个孩子在攒积分、写作业、做测验」。账号只是访问凭据，积分与作业的归属主体是孩子。若按账号归属，一个家庭有第二个孩子时就无法拆分积分，月度结算、预支还款、分享卡片全部失真。
 
-因此：`point_records`、`tasks`、`weekly_reports`、`study_lessons`、`exchanges`、`point_advances` 等表一律以 `child_id` 为归属；`family_id` 是冗余列，用于一次 `WHERE` 完成租户隔离，避免每次都 JOIN `users`。
+因此：`point_records`、`tasks`、`weekly_reports`、`stumark_lessons`、`exchanges`、`point_advances` 等表一律以 `child_id` 为归属；`family_id` 是冗余列，用于一次 `WHERE` 完成租户隔离，避免每次都 JOIN `users`。
 
 冗余 `family_id` 还有一项安全收益：子账号伪造 `childId` 时，双条件 `family_id = ctx.familyId AND child_id = ?` 仍会命中不到数据，构成第二道防线。
 
@@ -286,7 +286,7 @@ POST /api/auth/login/child
 | `exchange` | `read` `create` `revoke` | `revoke` 指撤销兑换并退分 |
 | `advance` | `read` `create` | 预支与分期 |
 | `weekly` | `read` `create` `update` `delete` `analyze` | `analyze` 指 AI 分析（消耗额度） |
-| `study` | `read` `write` `quiz` | 预习 / 心得 / 测验 |
+| `stumark` | `read` `write` `quiz` | 预习 / 心得 / 测验 |
 | `lesson` | `read` `create` `update` `delete` | 课程 |
 | `library` | `read` | 本地题库 |
 | `rule` | `read` `write` | 家庭级规则配置 |
@@ -312,7 +312,7 @@ POST /api/auth/login/child
 | `advance:read` | 是 | 仅自己 | |
 | `advance:create` | 是 | 否 | 预支涉及还款义务 |
 | `weekly:*` | 是 | `read/create/update` 仅自己，无 `delete` | 周报由孩子填写、家长审阅 |
-| `study:*` | 是 | `read/write/quiz` 仅自己 | 学习中心是孩子主战场 |
+| `stumark:*` | 是 | `read/write/quiz` 仅自己 | 学习中心是孩子主战场 |
 | `lesson:*` | 是 | `read` 仅自己 | 课程由家长建立 |
 | `library:read` | 是 | 是 | 题库为家庭共享只读资源 |
 | `rule:*` | 是 | 否 | 规则变更是家长专属 |
@@ -505,7 +505,7 @@ export function usePermission() {
 | 所有 `/:id` 的 `PUT` / `DELETE` | 直接按 id 操作，可越权改他人数据 | 先 `assertXxxOwned` 再执行 |
 | `POST /api/points/advance` | 为孩子创建还款义务 | `advance:create` + 显式 `childId` 归属校验 |
 | `POST /api/exchanges/:id/revoke` | 撤销他人兑换并退分 | 归属校验 + `exchange:revoke` |
-| `POST /api/study/quiz/:id/submit` | 提交他人测验 | 通过 `study_quiz.study_id -> study_lessons.child_id` 断言 |
+| `POST /api/stumark/quiz/:id/submit` | 提交他人测验 | 通过 `stumark_quiz.stumark_id -> stumark_lessons.child_id` 断言 |
 | `GET /api/ai-usage` | 泄露全家调用量与成本 | `aiUsage:read` 仅 owner |
 | `PUT /api/options/:key` | 改全家规则或部署设置 | `rule:write` / `system:write` 分流，部署级 key 仅 owner |
 | `GET /api/library/*` | 题库为纯文件读取 | 只加 `library:read`，无需数据隔离 |
@@ -559,12 +559,12 @@ export function usePermission() {
 | `weekly_reports` | `family_id`, `child_id` | 直接归属 | 同上，`(year, week_number)` 改为 `(child_id, year, week_number)` |
 | `weekly_conversations` / `weekly_messages` | 不加 | 经 `weekly_report_id` 继承 | — |
 | `task_conversations` / `task_messages` | 不加 | 经 `task_id` 继承 | — |
-| `study_lessons` | `family_id`, `child_id` | 直接归属 | 同上，`(subject, topic)` 改为 `(child_id, subject, topic)` |
-| `study_previews` / `study_notes` / `study_quiz` / `study_preview_quiz` | 不加 | 经 `lesson_id` 继承 | — |
+| `stumark_lessons` | `family_id`, `child_id` | 直接归属 | 同上，`(subject, topic)` 改为 `(child_id, subject, topic)` |
+| `stumark_previews` / `stumark_notes` / `stumark_quiz` / `stumark_preview_quiz` | 不加 | 经 `lesson_id` 继承 | — |
 | `ai_usage_logs` | `family_id`, `child_id` | 直接归属（可空，部署级调用无归属） | 同上 |
 | `options` | `family_id` | `0` 表示部署级全局，`>0` 表示家庭级 | 现有 `system` 类 key 置 `0`，规则类 key 复制到默认家庭 |
 
-关键判断：`study_lessons` 按孩子独立，而不是家庭共享。理由是其唯一索引为 `(subject, topic)`，若家庭共享，两个孩子的同名课程会撞唯一键，且预习、心得、测验全部挂在 lesson 上，共享会导致孩子的测验成绩互相覆盖。代价是同一门课要为每个孩子各建一条，家庭场景下可接受。
+关键判断：`stumark_lessons` 按孩子独立，而不是家庭共享。理由是其唯一索引为 `(subject, topic)`，若家庭共享，两个孩子的同名课程会撞唯一键，且预习、心得、测验全部挂在 lesson 上，共享会导致孩子的测验成绩互相覆盖。代价是同一门课要为每个孩子各建一条，家庭场景下可接受。
 
 ### 7.3 唯一索引冲突清单（必须一并重建）
 
@@ -573,10 +573,10 @@ export function usePermission() {
 | `options.key`（唯一） | 两个家庭不能有同名规则 | `(family_id, key)` 唯一 |
 | `month_summary.month`（唯一） | 两个孩子在同月各需一行 | `(child_id, month)` 唯一 |
 | `week_year_unique(year, week_number)` | 两个孩子同一周各写一份周报 | `(child_id, year, week_number)` 唯一 |
-| `study_lessons_subject_topic_unique` | 两个孩子各有「数学 / 分数」课程 | `(child_id, subject, topic)` 唯一 |
+| `stumark_lessons_subject_topic_unique` | 两个孩子各有「数学 / 分数」课程 | `(child_id, subject, topic)` 唯一 |
 | `submissions.task_id`（唯一） | 无冲突 | 保持 |
-| `study_quiz_study_id_pending_unique`（部分唯一） | 通过 `study_id` 继承孩子维度 | 保持 |
-| `study_previews.lesson_id` / `study_preview_quiz.lesson_id`（唯一） | 通过 lesson 继承 | 保持 |
+| `stumark_quiz_stumark_id_pending_unique`（部分唯一） | 通过 `stumark_id` 继承孩子维度 | 保持 |
+| `stumark_previews.lesson_id` / `stumark_preview_quiz.lesson_id`（唯一） | 通过 lesson 继承 | 保持 |
 
 新增索引（覆盖高频过滤）：
 
@@ -654,7 +654,7 @@ for (const step of steps) {
 
 1. 新增 `shared/src/permissions.ts` 与 `server/src/middleware/permission.ts`、`scope.ts`。
 2. `server/src/index.ts` 为 9 个业务路由挂 `requireAuth`；`/api/auth` 不挂。
-3. 按 5.6 清单逐模块改造：`tasks.ts`(12) / `studynotes.ts`(17) / `points.ts`(13) / `lessons.ts`(11) / `weekly.ts`(7) / `library.ts`(5) / `options.ts`(3) / `exchanges.ts`(3) / `ai-usage.ts`(2)。
+3. 按 5.6 清单逐模块改造：`tasks.ts`(12) / `stumarknotes.ts`(17) / `points.ts`(13) / `lessons.ts`(11) / `weekly.ts`(7) / `library.ts`(5) / `options.ts`(3) / `exchanges.ts`(3) / `ai-usage.ts`(2)。
 4. 改造 `advance-helper.ts` 的月度还款：由「全局扫描」改为「按 `child_id` 分组遍历」；`summary-helper.ts` 的月度汇总按孩子重算。
 5. `options.ts` 读写按 `family_id` 分流，部署级 key（`system`）固定 `family_id = 0` 且要求 `system:*` 权限。
 6. 验收：新增集成测试，至少覆盖三类越权——A 孩子读 B 孩子作业返回 404；孩子调 `POST /api/points` 返回 403；孩子调 `DELETE /api/tasks/:id` 返回 403。

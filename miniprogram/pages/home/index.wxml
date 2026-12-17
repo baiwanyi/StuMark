@@ -1,6 +1,6 @@
 <view class="page page--tabbar">
     <view class="page-header">
-        <text class="page-title">学迹Plus</text>
+        <text class="page-title">学迹</text>
         <text class="page-subtitle">记录每一次进步</text>
     </view>
     <view class="section card">
