@@ -3,9 +3,13 @@
         <text class="page-title">我的</text>
         <text class="page-subtitle">{{nickname}}</text>
     </view>
-    <view wx:if="{{hasCredit}}" class="section card">
+    <view wx:if="{{canViewCredit && hasCredit}}" class="section card">
         <text class="section-title">AI 点数余额</text>
         <text class="balance-value">{{creditBalance}}</text>
+    </view>
+    <view wx:if="{{isActingAs}}" class="section card">
+        <text class="section-title">代操作模式</text>
+        <t-cell title="退出代操作" description="切回家长本人视角" arrow bind:click="onExitActAs" />
     </view>
     <view wx:if="{{isParent}}" class="section card">
         <text class="section-title">家长中心</text>
@@ -14,7 +18,7 @@
         <t-cell title="规则配置" description="积分规则与兑换设置" arrow bind:click="onOpenRules" />
         <t-cell title="操作日志" description="家庭操作与审计记录" arrow bind:click="onOpenAudit" />
     </view>
-    <view class="section card">
+    <view wx:if="{{canViewCredit}}" class="section card">
         <text class="section-title">点数与套餐</text>
         <t-cell title="套餐与点数" description="当前套餐、余额与到期日" arrow bind:click="onOpenMembership" />
         <t-cell title="订单查询" description="购买记录与发放状态" arrow bind:click="onOpenOrders" />
@@ -23,6 +27,9 @@
     </view>
     <view class="section card">
         <text class="section-title">其他</text>
+        <t-cell title="隐私与数据" description="数据导出、删除与同意管理" arrow bind:click="onOpenPrivacy" />
+        <t-cell title="帮助与反馈" description="常见问题与在线客服" arrow bind:click="onOpenHelp" />
+        <t-cell title="协议与条款" description="四份协议分别查看" arrow bind:click="onOpenAgreements" />
         <t-cell title="分享卡预览" description="作业与积分分享卡" arrow bind:click="onOpenShareCard" />
     </view>
 </view>

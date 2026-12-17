@@ -5,9 +5,19 @@
  */
 import { waitForBootstrapped } from '../../../../app'
 import { startPolling, stopPolling } from '../../../../behaviors/ai-task-polling'
-import { analyzeWeekly, getWeekly, saveWeekly } from '../../../../services/learning'
+import {
+    analyzeWeekly, chatWeekly, getWeekly, listWeeklyMessages, saveWeekly,
+} from '../../../../services/learning'
 import { isWeeklyFormFilled, smartGoalScore, type SmartLike } from '../../../../shared/utils/weekly'
 import { createRequestId } from '../../../../utils/request-id'
+
+/** 对话展示项 */
+interface ChatRow {
+    readonly id: number
+    readonly role: string
+    readonly content: string
+    readonly mine: boolean
+}
 
 /** 页面 query 参数 */
 interface EditQuery {
@@ -45,6 +55,10 @@ Page({
         smartScore: 0,
         isSaving: false,
         taskState: { isPolling: false, message: '' },
+        messages: [] as ChatRow[],
+        chatInput: '',
+        isChatting: false,
+        chatState: { isPolling: false, message: '' },
     },
     async onLoad(query: EditQuery): Promise<void> {
         await waitForBootstrapped()
@@ -88,6 +102,22 @@ Page({
         } catch {
             // 加载失败时保留空表单
         }
+        await this.loadMessages(reportId)
+    },
+    async loadMessages(reportId: number): Promise<void> {
+        try {
+            const result = await listWeeklyMessages(reportId)
+            this.setData({
+                messages: result.items.map((item): ChatRow => ({
+                    id: item.id,
+                    role: item.role,
+                    content: item.content,
+                    mine: item.role === 'user',
+                })),
+            })
+        } catch {
+            // 对话加载失败保留空列表
+        }
     },
     onFieldInput(event: { readonly currentTarget: { readonly dataset: { readonly field: string } }; readonly detail: { readonly value: string } }): void {
         const field = event.currentTarget.dataset.field
@@ -120,16 +150,47 @@ Page({
             const saved = await saveWeekly(this.data.year, this.data.weekNumber, form, createRequestId())
             this.setData({ reportId: saved.reportId, isSaving: false })
             const task = await analyzeWeekly(saved.reportId, createRequestId())
+            if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                wx.showToast({ title: `本次分析消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (result: unknown): void => {
                     this.setData({ analysis: result })
                     void this.loadReport(saved.reportId)
                 },
-            })
+            }, 'analyze')
         } catch (error) {
             this.setData({ isSaving: false })
             wx.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' })
+        }
+    },
+    onChatInput(event: { readonly detail: { readonly value: string } }): void {
+        this.setData({ chatInput: event.detail.value })
+    },
+    async onSendChat(): Promise<void> {
+        const reportId = this.data.reportId
+        const content = this.data.chatInput.trim()
+        if (reportId <= 0 || content.length === 0 || this.data.isChatting) return
+        this.setData({ chatInput: '', isChatting: true })
+        try {
+            const task = await chatWeekly(reportId, content, createRequestId())
+            if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                wx.showToast({ title: `本次对话消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
+            startPolling(this, task.taskId, {
+                setTaskState: (state): void => this.setData({
+                    chatState: state,
+                    ...(state.isPolling ? {} : { isChatting: false }),
+                }),
+                onDone: (): void => {
+                    void this.loadMessages(reportId)
+                    this.setData({ isChatting: false })
+                },
+            }, 'chat')
+        } catch (error) {
+            this.setData({ isChatting: false })
+            wx.showToast({ title: error instanceof Error ? error.message : '发送失败', icon: 'none' })
         }
     },
     onUnload(): void {

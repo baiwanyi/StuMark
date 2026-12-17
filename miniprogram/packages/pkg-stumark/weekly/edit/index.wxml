@@ -37,4 +37,17 @@
         <text class="text-secondary">目标建议：{{analysis.goalSuggestions}}</text>
         <text class="text-secondary">综合评价：{{analysis.evaluation}}</text>
     </view>
+
+    <view wx:if="{{reportId > 0}}" class="section card">
+        <text class="section-title">与 AI 聊聊本周</text>
+        <view class="chat-list">
+            <view wx:for="{{messages}}" wx:key="id" class="chat-row {{item.mine ? 'chat-row--mine' : ''}}">
+                <text class="chat-bubble">{{item.content}}</text>
+            </view>
+            <view wx:if="{{messages.length === 0}}" class="chat-empty text-tertiary">还没有对话，问问本周的收获与目标吧。</view>
+        </view>
+        <view wx:if="{{chatState.isPolling || chatState.message}}" class="chat-state text-secondary">{{chatState.message || 'AI 正在思考…'}}</view>
+        <input class="input" placeholder="输入你想问的问题" value="{{chatInput}}" bindinput="onChatInput" bindconfirm="onSendChat" />
+        <button class="btn btn-primary" loading="{{isChatting}}" bindtap="onSendChat">发送</button>
+    </view>
 </view>

@@ -18,15 +18,17 @@
         />
     </view>
     <view class="card">
+        <text class="section-title">协议与授权</text>
         <checkbox-group bindchange="onConsentChange">
-            <label class="row">
-                <checkbox value="agreed" checked="{{isConsented}}" />
-                <text class="text-secondary">我已阅读并同意《用户协议》《隐私政策》《儿童个人信息处理规则》</text>
+            <label wx:for="{{agreementItems}}" wx:key="key" class="row consent-row">
+                <checkbox value="{{item.key}}" />
+                <text class="text-secondary">我已阅读并同意</text>
+                <text class="agreement-link" data-type="{{item.type}}" catchtap="onOpenAgreement">{{item.label}}</text>
             </label>
         </checkbox-group>
+        <text class="text-secondary consent-hint">儿童个人信息处理规则由监护人单独同意；四份协议须分别勾选。</text>
     </view>
     <view class="section" style="margin-top: 32rpx;">
         <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSubmit">创建家庭</t-button>
     </view>
-    <view class="placeholder-band">说明：后端 family.bootstrap 接口与赠点流程将在 S1 接入，本页当前为框架骨架。</view>
 </view>

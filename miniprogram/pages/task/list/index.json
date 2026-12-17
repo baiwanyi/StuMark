@@ -2,6 +2,8 @@
     "navigationBarTitleText": "作业",
     "usingComponents": {
         "task-card": "../../../components/task-card/index",
-        "empty-state": "../../../components/empty-state/index"
+        "empty-state": "../../../components/empty-state/index",
+        "child-switcher": "../../../components/child-switcher/index",
+        "pin-prompt": "../../../components/pin-prompt/index"
     }
 }

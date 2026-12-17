@@ -1,0 +1,10 @@
+.home-task-row {
+    margin-bottom: 12rpx;
+}
+
+.home-task-more {
+    padding: 16rpx 0;
+    color: var(--color-brand, #2d6cdf);
+    font-size: 28rpx;
+    text-align: center;
+}

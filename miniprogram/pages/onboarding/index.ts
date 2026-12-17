@@ -1,7 +1,7 @@
 /**
- * 启动引导页：填写昵称并勾选协议后调用 bootstrap 完成家庭创建或幂等登录。
+ * 启动引导页：填写昵称并分别勾选四份协议后调用 bootstrap 完成家庭创建或幂等登录。
  * 复用约定：表单校验复用 shared/utils/format，登录经 services/auth 写入会话；页面只收集与校验输入。
- * 关键约束：必须填写昵称并勾选协议才允许提交；家庭名由服务端以昵称初始化；令牌只在登录成功后由服务层写入内存会话。
+ * 关键约束：四份协议分别勾选、不可默认勾选；提交时全部同意才允许注册；协议名可点击查看，正文待法务定稿。
  */
 import { ApiClientError } from '../../services/api'
 import { bootstrap } from '../../services/auth'
@@ -19,11 +19,21 @@ interface ConsentChangeEvent {
     }
 }
 
+/** 四份协议勾选项与查看入口 */
+const AGREEMENT_ITEMS = [
+    { key: 'privacyPolicy', label: '《隐私政策》', type: 'privacy_policy' },
+    { key: 'childrenRules', label: '《儿童个人信息处理规则》', type: 'children_rules' },
+    { key: 'creditTerms', label: '《消费积分规则》', type: 'credit_terms' },
+    { key: 'membershipAgreement', label: '《会员服务协议》', type: 'membership_agreement' },
+] as const
+
 Page({
     data: {
         familyName: '',
         nickname: '',
-        isConsented: false,
+        agreed: [] as string[],
+        allAgreed: false,
+        agreementItems: AGREEMENT_ITEMS,
         isSubmitting: false,
     },
     onFamilyNameChange(event: InputChangeEvent): void {
@@ -33,7 +43,13 @@ Page({
         this.setData({ nickname: event.detail.value })
     },
     onConsentChange(event: ConsentChangeEvent): void {
-        this.setData({ isConsented: event.detail.value.includes('agreed') })
+        const agreed = [...event.detail.value]
+        this.setData({ agreed, allAgreed: agreed.length === AGREEMENT_ITEMS.length })
+    },
+    onOpenAgreement(event: { readonly currentTarget: { readonly dataset: Record<string, unknown> } }): void {
+        const type = event.currentTarget.dataset['type']
+        if (typeof type !== 'string' || type.length === 0) return
+        wx.navigateTo({ url: `/packages/pkg-admin/agreement/index?type=${type}` })
     },
     async onSubmit(): Promise<void> {
         if (!isNonEmptyString(this.data.familyName)) {
@@ -44,13 +60,21 @@ Page({
             wx.showToast({ title: '请填写你的昵称', icon: 'none' })
             return
         }
-        if (!this.data.isConsented) {
-            wx.showToast({ title: '请先阅读并同意协议', icon: 'none' })
+        if (!this.data.allAgreed) {
+            wx.showToast({ title: '请阅读并同意全部协议', icon: 'none' })
             return
         }
         this.setData({ isSubmitting: true })
         try {
-            await bootstrap({ nickname: this.data.nickname })
+            await bootstrap({
+                nickname: this.data.nickname,
+                consents: {
+                    privacyPolicy: true,
+                    childrenRules: true,
+                    creditTerms: true,
+                    membershipAgreement: true,
+                },
+            })
             wx.reLaunch({ url: '/pages/home/index' })
         } catch (error) {
             const message = error instanceof ApiClientError ? error.message : '登录失败，请稍后重试'

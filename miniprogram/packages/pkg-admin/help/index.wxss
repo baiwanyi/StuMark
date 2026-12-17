@@ -1,0 +1,24 @@
+.contact-btn {
+    margin-top: 20rpx;
+    color: #ffffff;
+    background: var(--td-brand-color, #2d6cdf);
+    border-radius: 8rpx;
+    font-size: 28rpx;
+}
+
+.faq-row {
+    padding: 14rpx 0;
+    border-bottom: 1rpx solid var(--td-component-border, #e7e7e7);
+}
+
+.faq-row:last-child {
+    border-bottom: none;
+}
+
+.faq-question {
+    display: block;
+    margin-bottom: 6rpx;
+    font-size: 28rpx;
+    font-weight: 500;
+    color: var(--td-text-color-primary, #1a1a1a);
+}

@@ -7,6 +7,7 @@
  */
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { getSelectedChildId } from '../../../services/child-scope'
 import {
     getTask, listTaskMessages, requestChat, requestGrade, requestName, submitTask, type TaskDetail,
 } from '../../../services/task'
@@ -63,7 +64,7 @@ Page({
     async loadDetail(): Promise<void> {
         this.setData({ errorMessage: '' })
         try {
-            const detail = await getTask(this.data.taskId)
+            const detail = await getTask(this.data.taskId, getSelectedChildId())
             if (!detail.found || detail.task === null) {
                 this.setData({ errorMessage: '作业不存在' })
                 return
@@ -83,7 +84,7 @@ Page({
     },
     async loadMessages(): Promise<void> {
         try {
-            const result = await listTaskMessages(this.data.taskId)
+            const result = await listTaskMessages(this.data.taskId, getSelectedChildId())
             this.setData({
                 messages: result.items.map((item): ChatRow => ({
                     id: item.id,

@@ -1,0 +1,24 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">{{title}}</text>
+        <text class="page-subtitle">自助查询与在线客服</text>
+    </view>
+    <view class="section card">
+        <text class="section-title">在线客服</text>
+        <text class="text-secondary">点数、订单、账号与儿童相关投诉请通过微信客服提交；儿童投诉 24 小时内响应。</text>
+        <button class="contact-btn" open-type="contact" session-from="stumark_help">联系客服</button>
+    </view>
+    <view class="section card">
+        <text class="section-title">常见问题</text>
+        <view wx:for="{{faqs}}" wx:key="question" class="faq-row">
+            <text class="faq-question">{{item.question}}</text>
+            <text class="text-secondary">{{item.answer}}</text>
+        </view>
+    </view>
+    <view class="section card">
+        <text class="section-title">隐私与数据</text>
+        <text class="text-secondary">数据导出、撤回同意、删除与注销请在隐私与数据页办理。</text>
+        <t-cell title="前往隐私与数据" arrow bind:click="onOpenPrivacy" />
+    </view>
+    <view class="placeholder-band">协议正文入口将在法务定稿、补齐公示信息后开放。</view>
+</view>

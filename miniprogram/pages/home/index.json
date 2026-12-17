@@ -2,6 +2,9 @@
     "navigationBarTitleText": "学迹",
     "usingComponents": {
         "credit-balance-bar": "../../components/credit-balance-bar/index",
-        "empty-state": "../../components/empty-state/index"
+        "empty-state": "../../components/empty-state/index",
+        "child-switcher": "../../components/child-switcher/index",
+        "pin-prompt": "../../components/pin-prompt/index",
+        "task-card": "../../components/task-card/index"
     }
 }

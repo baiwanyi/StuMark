@@ -6,6 +6,7 @@
         </view>
         <button class="btn btn-primary" bindtap="onCreateTask">新建</button>
     </view>
+    <child-switcher wx:if="{{childOptions.length > 1}}" children="{{childOptions}}" currentId="{{currentChildId}}" bind:change="onChildChange" />
     <view wx:if="{{errorMessage}}" class="card">
         <empty-state
             title="加载失败"
@@ -33,4 +34,13 @@
             bind:action="onCreateTask"
         />
     </view>
+    <pin-prompt
+        visible="{{pinPrompt.visible}}"
+        child-name="{{pinPrompt.childName}}"
+        busy="{{pinPrompt.busy}}"
+        error-message="{{pinPrompt.errorMessage}}"
+        bind:confirm="onPinConfirm"
+        bind:cancel="onPinCancel"
+        bind:invalidpin="onPinInvalid"
+    />
 </view>
