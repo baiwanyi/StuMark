@@ -1,12 +1,14 @@
 /**
- * 积分页：展示成长积分环、月度汇总与积分流水，提供兑换与预支入口。
- * 复用约定：数据经 services/points 的 listPoints/getMonthSummary/createExchange/createAdvance；
+ * 积分页：展示成长积分环、月度汇总、兑换记录与积分流水，提供兑换/撤销与预支入口。
+ * 复用约定：数据经 services/points 的 listPoints/getMonthSummary/listExchanges/createExchange/revokeExchange/createAdvance；
  * 流水项复用 point-item 组件，空态用 empty-state；请求标识复用 utils/request-id。
  * 关键约束：兑换项与预支参数在前端做基础校验，服务端最终裁决；写操作携带 requestId 幂等键；
  * 页面不直接调用云函数；加载失败展示可重试错误态。
  */
+import { activateActAs, consumeActAsExpired, ensureSelectedChild, getSelectedChildId, type ChildOption } from '../../services/child-scope'
 import {
-    createAdvance, createExchange, getMonthSummary, listPoints, type MonthSummary, type PointRecordView,
+    createAdvance, createExchange, getMonthSummary, listExchanges, listPoints, revokeExchange,
+    type ExchangeRecordView, type MonthSummary, type PointRecordView,
 } from '../../services/points'
 import { createRequestId } from '../../utils/request-id'
 
@@ -54,6 +56,11 @@ Page({
     data: {
         totalPoints: 0,
         summary: null as MonthSummary | null,
+        childOptions: [] as ChildOption[],
+        currentChildId: '',
+        pinPrompt: { visible: false, childName: '', busy: false, errorMessage: '' },
+        pendingChildId: 0,
+        exchangeRows: [] as ExchangeRecordView[],
         rows: [] as PointRow[],
         offset: 0,
         hasMore: true,
@@ -66,15 +73,81 @@ Page({
         advanceInstallments: '3',
     },
     async onShow(): Promise<void> {
+        try {
+            const options = await ensureSelectedChild()
+            const selected = getSelectedChildId()
+            this.setData({ childOptions: options, currentChildId: selected === undefined ? '' : String(selected) })
+            if (consumeActAsExpired() && selected !== undefined) {
+                const child = options.find((item): boolean => item.id === selected)
+                if (child !== undefined) {
+                    this.setData({
+                        pendingChildId: child.id,
+                        pinPrompt: { visible: true, childName: child.name, busy: false, errorMessage: '代操作已过期，请重新验证 PIN' },
+                    })
+                }
+            }
+        } catch {
+            // 孩子列表加载失败不影响流水自身展示与服务端回落
+        }
         await this.reload()
     },
     async reload(): Promise<void> {
         this.setData({ offset: 0, hasMore: true, errorMessage: '' })
-        await Promise.all([this.loadSummary(), this.loadPoints(0)])
+        await Promise.all([this.loadSummary(), this.loadPoints(0), this.loadExchanges()])
+    },
+    async loadExchanges(): Promise<void> {
+        try {
+            const result = await listExchanges(20, 0, getSelectedChildId())
+            this.setData({ exchangeRows: [...result.items] })
+        } catch {
+            // 兑换记录加载失败不影响流水与汇总展示
+        }
+    },
+    onChildChange(event: { readonly detail: { readonly childId: string } }): void {
+        const childId = Number(event.detail.childId)
+        if (!Number.isSafeInteger(childId) || childId <= 0) return
+        const child = this.data.childOptions.find((item): boolean => item.id === childId)
+        if (child === undefined) return
+        this.setData({
+            pendingChildId: childId,
+            pinPrompt: { visible: true, childName: child.name, busy: false, errorMessage: '' },
+        })
+    },
+    onPinCancel(): void {
+        this.setData({
+            pendingChildId: 0,
+            pinPrompt: { visible: false, childName: '', busy: false, errorMessage: '' },
+        })
+    },
+    onPinInvalid(): void {
+        this.setData({ pinPrompt: { ...this.data.pinPrompt, errorMessage: 'PIN 须为 6 位数字' } })
+    },
+    async onPinConfirm(event: { readonly detail: { readonly pin: string } }): Promise<void> {
+        const childId = this.data.pendingChildId
+        if (childId <= 0) return
+        this.setData({ pinPrompt: { ...this.data.pinPrompt, busy: true, errorMessage: '' } })
+        try {
+            await activateActAs(childId, event.detail.pin, this.data.childOptions)
+            const selected = getSelectedChildId()
+            this.setData({
+                currentChildId: selected === undefined ? '' : String(selected),
+                pendingChildId: 0,
+                pinPrompt: { visible: false, childName: '', busy: false, errorMessage: '' },
+            })
+            await this.reload()
+        } catch (error) {
+            this.setData({
+                pinPrompt: {
+                    ...this.data.pinPrompt,
+                    busy: false,
+                    errorMessage: error instanceof Error ? error.message : '验证失败',
+                },
+            })
+        }
     },
     async loadSummary(): Promise<void> {
         try {
-            const summary = await getMonthSummary()
+            const summary = await getMonthSummary(undefined, getSelectedChildId())
             this.setData({ summary, totalPoints: summary.balance })
         } catch {
             // 汇总失败不影响流水展示
@@ -83,7 +156,7 @@ Page({
     async loadPoints(offset: number): Promise<void> {
         this.setData({ isLoading: true })
         try {
-            const result = await listPoints(20, offset)
+            const result = await listPoints(20, offset, getSelectedChildId())
             const rows = result.items.map(toRow)
             this.setData({
                 rows: offset === 0 ? rows : [...this.data.rows, ...rows],
@@ -124,6 +197,31 @@ Page({
             }
         } catch (error) {
             wx.showToast({ title: error instanceof Error ? error.message : '兑换失败', icon: 'none' })
+        }
+    },
+    onRevokeExchange(event: { readonly currentTarget: { readonly dataset: { readonly exchangeId: number } } }): void {
+        const exchangeId = event.currentTarget.dataset.exchangeId
+        if (!Number.isSafeInteger(exchangeId) || exchangeId <= 0) return
+        wx.showModal({
+            title: '撤销兑换',
+            content: '撤销后积分将返还，确认撤销这笔兑换？',
+            success: (result): void => {
+                if (result.confirm) void this.confirmRevokeExchange(exchangeId)
+            },
+        })
+    },
+    async confirmRevokeExchange(exchangeId: number): Promise<void> {
+        try {
+            const result = await revokeExchange(exchangeId, createRequestId())
+            if (result.revoked) {
+                wx.showToast({ title: '兑换已撤销，积分已返还', icon: 'success' })
+                await this.reload()
+            } else {
+                wx.showToast({ title: '该兑换不可撤销或已撤销', icon: 'none' })
+                await this.loadExchanges()
+            }
+        } catch (error) {
+            wx.showToast({ title: error instanceof Error ? error.message : '撤销失败', icon: 'none' })
         }
     },
     onAdvanceAmountInput(event: { readonly detail: { readonly value: string } }): void {

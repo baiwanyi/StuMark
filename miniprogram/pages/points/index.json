@@ -3,6 +3,8 @@
     "usingComponents": {
         "point-ring": "../../components/point-ring/index",
         "point-item": "../../components/point-item/index",
-        "empty-state": "../../components/empty-state/index"
+        "empty-state": "../../components/empty-state/index",
+        "child-switcher": "../../components/child-switcher/index",
+        "pin-prompt": "../../components/pin-prompt/index"
     }
 }

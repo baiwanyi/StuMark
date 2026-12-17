@@ -1,0 +1,24 @@
+.exchange-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16rpx 0;
+    border-bottom: 1rpx solid var(--color-border, #e7e7e7);
+}
+
+.exchange-row-main,
+.exchange-row-side {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+}
+
+.exchange-revoke {
+    color: var(--td-error-color, #d54941);
+    font-size: 26rpx;
+}
+
+.exchange-empty {
+    padding: 16rpx 0;
+    font-size: 26rpx;
+}

@@ -3,6 +3,7 @@
         <text class="page-title">积分明细</text>
         <text class="page-subtitle">成长积分流水与月度汇总</text>
     </view>
+    <child-switcher wx:if="{{childOptions.length > 1}}" children="{{childOptions}}" currentId="{{currentChildId}}" bind:change="onChildChange" />
     <view class="section card">
         <point-ring points="{{totalPoints}}" max="{{100}}" label="成长积分" />
         <view wx:if="{{summary}}" class="summary-row">
@@ -31,6 +32,27 @@
         </view>
     </view>
     <view class="section card">
+        <text class="section-title">兑换记录</text>
+        <block wx:if="{{exchangeRows.length > 0}}">
+            <view wx:for="{{exchangeRows}}" wx:key="id" class="exchange-row">
+                <view class="exchange-row-main">
+                    <text>{{item.detail || item.itemType}}</text>
+                    <text class="text-secondary">-{{item.pointsCost}} 积分</text>
+                </view>
+                <view class="exchange-row-side">
+                    <text class="text-secondary">{{item.status === 'active' ? '已兑换' : '已撤销'}}</text>
+                    <text
+                        wx:if="{{item.status === 'active'}}"
+                        class="exchange-revoke"
+                        data-exchange-id="{{item.id}}"
+                        bindtap="onRevokeExchange"
+                    >撤销</text>
+                </view>
+            </view>
+        </block>
+        <view wx:else class="text-secondary exchange-empty">暂无兑换记录。</view>
+    </view>
+    <view class="section card">
         <text class="section-title">积分流水</text>
         <block wx:if="{{rows.length > 0}}">
             <point-item
@@ -51,4 +73,13 @@
     <view wx:if="{{errorMessage}}" class="card">
         <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
+    <pin-prompt
+        visible="{{pinPrompt.visible}}"
+        child-name="{{pinPrompt.childName}}"
+        busy="{{pinPrompt.busy}}"
+        error-message="{{pinPrompt.errorMessage}}"
+        bind:confirm="onPinConfirm"
+        bind:cancel="onPinCancel"
+        bind:invalidpin="onPinInvalid"
+    />
 </view>

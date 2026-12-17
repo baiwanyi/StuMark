@@ -1,5 +1,5 @@
 /**
- * exchange 域服务：积分兑换申请、撤销与积分预支申请，把金额规则收敛为纯函数并走参数化 RPC。
+ * exchange 域服务：兑换记录查询、兑换申请、撤销与积分预支申请，把金额规则收敛为纯函数并走参数化 RPC。
  * 复用约定：兑换/预支写入走 cb_exchange_* / cb_advance_create RPC，幂等键由 lib/points 的构造规则生成；
  * 目标孩子由 lib/scope 解析；令牌版本二次校验复用 family 服务。
  * 关键约束：兑换项类型与积分为白名单校验；预支金额 10~9999、分期 1~12；还款总额按固定公式计算且在服务端定稿。
@@ -7,8 +7,8 @@
 import { assertIdentityCurrent } from './family'
 import { ApiError } from '../lib/errors'
 import { buildPointIdempotencyKey } from '../lib/points'
-import { callRpcObject, readBool, readInt } from '../lib/rpc'
-import { type IdentityScope, resolveActiveChildId } from '../lib/scope'
+import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
+import { type IdentityScope, resolveActiveChildId, resolveVisibleChildId } from '../lib/scope'
 
 /** 兑换申请入参 */
 export interface CreateExchangeInput {
@@ -34,6 +34,42 @@ export function computeRepayment(amount: number): number {
 /** 校验兑换项类型 */
 export function isValidExchangeItem(itemType: unknown): itemType is 'entertainment' | 'cash' {
     return itemType === 'entertainment' || itemType === 'cash'
+}
+
+/** 兑换记录 DTO */
+export interface ExchangeRecordDto {
+    readonly id: number
+    readonly itemType: string
+    readonly pointsCost: number
+    readonly detail: string
+    readonly status: string
+    readonly createdAt: unknown
+}
+
+/** 查询兑换记录：读查询可按 childId 切换孩子，缺省回落到当前生效孩子 */
+export async function listExchanges(
+    identity: IdentityScope,
+    limit: number,
+    offset: number,
+    childIdInput?: unknown,
+): Promise<{ readonly total: number; readonly items: readonly ExchangeRecordDto[] }> {
+    await assertIdentityCurrent(identity)
+    const childId = resolveVisibleChildId(identity, childIdInput)
+    const data = await callRpcObject('cb_exchange_list', {
+        p_family_id: identity.familyId,
+        p_child_id: childId,
+        p_limit: limit,
+        p_offset: offset,
+    })
+    const items = readObjectArray(data['items']).map((item): ExchangeRecordDto => ({
+        id: readInt(item['id']) ?? 0,
+        itemType: typeof item['itemType'] === 'string' ? item['itemType'] : '',
+        pointsCost: readInt(item['pointsCost']) ?? 0,
+        detail: typeof item['detail'] === 'string' ? item['detail'] : '',
+        status: typeof item['status'] === 'string' ? item['status'] : '',
+        createdAt: item['createdAt'] ?? null,
+    }))
+    return { total: readInt(data['total']) ?? items.length, items }
 }
 
 /** 申请兑换：校验入参后调用原子 RPC，返回兑换 ID */
