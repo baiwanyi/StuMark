@@ -1,19 +1,37 @@
 <view class="page">
     <view class="page-header">
-        <text class="page-title">作业详情</text>
-        <text class="page-subtitle">作业编号：{{taskId || '未指定'}}</text>
+        <text class="page-title">{{title || '作业详情'}}</text>
+        <text class="page-subtitle">{{subject}} · {{statusText}}</text>
     </view>
-    <view class="section">
-        <task-card task-id="{{taskId}}" title="作业详情骨架" subject="等待 S3 接入" status-text="骨架" />
+    <view wx:if="{{errorMessage}}" class="card">
+        <text class="text-error">{{errorMessage}}</text>
     </view>
-    <view class="section row">
-        <text class="text-secondary">截止倒计时</text>
-        <countdown end-at="{{endAt}}" />
-    </view>
-    <view class="card">
-        <text class="section-title">提交与评分</text>
-        <text class="text-secondary">提交表单、图片上传、AI 评分与积分入账将在 S3 接入。</text>
-    </view>
+    <block wx:elif="{{detail}}">
+        <view class="card">
+            <text class="section-title">提交内容</text>
+            <textarea
+                class="textarea"
+                placeholder="输入作业内容后提交，再申请 AI 评分"
+                value="{{content}}"
+                maxlength="4000"
+                bindinput="onContentInput"
+            />
+            <view class="section" style="margin-top: 24rpx;">
+                <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSubmit">提交作业</t-button>
+            </view>
+        </view>
+        <view wx:if="{{grade}}" class="card">
+            <text class="section-title">AI 评分</text>
+            <text class="grade-value">{{grade}}</text>
+            <text wx:if="{{aiScore !== null}}" class="text-secondary">得分：{{aiScore}}</text>
+        </view>
+        <view wx:if="{{taskState.isPolling || taskState.message}}" class="card">
+            <text class="text-secondary">{{taskState.message || 'AI 正在评分…'}}</text>
+        </view>
+        <view class="section" style="margin-top: 32rpx;">
+            <t-button theme="light" block disabled="{{detail.task.status !== 'submitted'}}" loading="{{isGrading}}" bind:tap="onGrade">申请 AI 评分（消耗 5 点数）</t-button>
+        </view>
+    </block>
     <view class="section" style="margin-top: 32rpx;">
         <button class="btn btn-ghost btn-block" bindtap="onBackToList">返回作业列表</button>
     </view>

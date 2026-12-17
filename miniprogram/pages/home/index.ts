@@ -4,6 +4,8 @@
  * 关键约束：页面不直接调用云函数；孩子视角不展示余额与付费入口；积分数据接口未接入前保留占位值。
  */
 import { waitForBootstrapped } from '../../app'
+import { getCreditBalance, getMonthSummary } from '../../services/points'
+import { listTasks } from '../../services/task'
 import { getSession } from '../../store/session'
 import { syncTabBar } from '../../utils/tab-bar'
 
@@ -18,6 +20,25 @@ Page({
         await waitForBootstrapped()
         if (getSession().accessToken === null) {
             wx.reLaunch({ url: '/pages/onboarding/index' })
+            return
+        }
+        await this.loadDashboard()
+    },
+    async loadDashboard(): Promise<void> {
+        const [summary, credit, tasks] = await Promise.allSettled([
+            getMonthSummary(),
+            getCreditBalance(),
+            listTasks('', 100, 0),
+        ])
+        if (summary.status === 'fulfilled') {
+            this.setData({ points: summary.value.balance })
+        }
+        if (credit.status === 'fulfilled') {
+            this.setData({ creditBalance: credit.value.balance })
+        }
+        if (tasks.status === 'fulfilled') {
+            const pending = tasks.value.items.filter((item): boolean => item.status === 'pending' || item.status === 'submitted')
+            this.setData({ pendingTaskCount: pending.length })
         }
     },
     onOpenTasks(): void {

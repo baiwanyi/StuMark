@@ -1,10 +1,16 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">独立分包 packages/pkg-share，按需加载分享卡预览。</text>
+        <text class="page-subtitle">{{displayName}} · {{summaryText}}</text>
     </view>
-    <share-card title="作业成长记录" subtitle="分享卡内容将在 S3 接入">
-        <text class="text-secondary">预览占位：Canvas 2D 生成、保存相册与分享菜单将在 S3 接入。</text>
+    <view class="canvas-wrap">
+        <canvas type="2d" id="card" canvas-id="card" class="share-canvas"></canvas>
+    </view>
+    <view class="section row">
+        <t-button theme="primary" bind:tap="onSave">保存到相册</t-button>
+        <t-button theme="light" bind:tap="onShare">分享</t-button>
+    </view>
+    <share-card title="合规说明" subtitle="学迹 · 记录每一次成长">
+        <text class="text-secondary">分享卡不含价格、购买链接与二维码；含 AI 内容已标注。</text>
     </share-card>
-    <view class="placeholder-band">当前为框架骨架，暂无可导出内容。</view>
 </view>

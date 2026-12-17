@@ -6,7 +6,15 @@
         </view>
         <button class="btn btn-primary" bindtap="onCreateTask">新建</button>
     </view>
-    <view wx:if="{{tasks.length > 0}}" class="section">
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state
+            title="加载失败"
+            description="{{errorMessage}}"
+            action-text="重试"
+            bind:action="onRetry"
+        />
+    </view>
+    <view wx:elif="{{tasks.length > 0}}" class="section">
         <view wx:for="{{tasks}}" wx:key="id" class="card" style="margin-bottom: 16rpx;">
             <task-card
                 task-id="{{item.id}}"
@@ -17,7 +25,7 @@
             />
         </view>
     </view>
-    <view wx:else class="card">
+    <view wx:elif="{{!isLoading}}" class="card">
         <empty-state
             title="还没有作业"
             description="布置第一份作业后，这里会展示待办与评分状态。"
@@ -25,5 +33,4 @@
             bind:action="onCreateTask"
         />
     </view>
-    <view class="placeholder-band">作业列表接口与筛选将在 S3 接入。</view>
 </view>

@@ -5,13 +5,50 @@
     </view>
     <view class="section card">
         <point-ring points="{{totalPoints}}" max="{{100}}" label="成长积分" />
+        <view wx:if="{{summary}}" class="summary-row">
+            <text class="text-secondary">本月 +{{summary.totalEarn}} / -{{summary.totalDeduct}}</text>
+        </view>
+    </view>
+    <view class="section card">
+        <text class="section-title">兑换与预支</text>
+        <view class="row">
+            <t-button theme="primary" size="small" bind:tap="onToggleExchange">兑换</t-button>
+            <text class="text-secondary">用成长积分兑换奖励</text>
+        </view>
+        <view wx:if="{{showExchange}}" class="exchange-panel">
+            <picker mode="selector" range="{{exchangeLabels}}" value="{{exchangeIndex}}" bindchange="onExchangeChange">
+                <view class="picker-row">
+                    <text class="text-secondary">兑换项</text>
+                    <text class="picker-value">{{exchangeLabels[exchangeIndex]}}</text>
+                </view>
+            </picker>
+            <t-button theme="primary" block bind:tap="onExchange">确认兑换</t-button>
+        </view>
+        <view class="advance-panel" style="margin-top: 24rpx;">
+            <t-input label="预支积分" type="number" value="{{advanceAmount}}" bind:change="onAdvanceAmountInput" />
+            <t-input label="分期数" type="number" value="{{advanceInstallments}}" bind:change="onAdvanceInstallmentsInput" />
+            <t-button theme="light" block bind:tap="onAdvance">申请预支</t-button>
+        </view>
     </view>
     <view class="section card">
         <text class="section-title">积分流水</text>
+        <block wx:if="{{rows.length > 0}}">
+            <point-item
+                wx:for="{{rows}}"
+                wx:key="id"
+                title="{{item.title}}"
+                amount="{{item.amount}}"
+                time-text="{{item.timeText}}"
+            />
+            <button wx:if="{{hasMore}}" class="btn btn-ghost btn-block" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
+        </block>
         <empty-state
+            wx:elif="{{!isLoading}}"
             title="暂无积分记录"
             description="作业评分、手动加扣与兑换记录会展示在这里。"
         />
     </view>
-    <view class="placeholder-band">积分流水、兑换与预支功能将在 S3 接入。</view>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
+    </view>
 </view>

@@ -5,7 +5,13 @@
     </view>
     <view class="card">
         <t-input label="作业标题" placeholder="例如：第三单元课后练习" value="{{title}}" bind:change="onTitleChange" />
-        <t-input label="学科" placeholder="例如：数学" value="{{subject}}" bind:change="onSubjectChange" />
+        <t-input label="学科" placeholder="例如：语文" value="{{subject}}" bind:change="onSubjectChange" />
+        <picker mode="selector" range="{{typeLabels}}" value="{{typeIndex}}" bindchange="onTypeChange">
+            <view class="picker-row">
+                <text class="text-secondary">作业类型</text>
+                <text class="picker-value">{{typeLabels[typeIndex]}}</text>
+            </view>
+        </picker>
     </view>
     <view class="card">
         <text class="section-title">题目描述</text>
@@ -20,5 +26,4 @@
     <view class="section" style="margin-top: 32rpx;">
         <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSave">保存作业</t-button>
     </view>
-    <view class="placeholder-band">实时保存接口与图片上传将在 S3 接入。</view>
 </view>
