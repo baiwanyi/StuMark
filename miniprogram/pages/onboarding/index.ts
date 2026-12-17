@@ -1,9 +1,9 @@
 /**
  * 启动引导页：首次进入时创建家庭并勾选协议，后端接口在 S1 接入。
- * 复用约定：表单校验复用 @shared-utils/format；页面只负责收集与校验输入。
+ * 复用约定：表单校验复用同步生成的 shared/utils/format；页面只负责收集与校验输入。
  * 关键约束：必须填写家庭名称、昵称并勾选协议后才允许提交；不在此保存本地会话。
  */
-import { isNonEmptyString } from '@shared-utils/format'
+import { isNonEmptyString } from '../../shared/utils/format'
 
 interface InputChangeEvent {
     readonly detail: {

@@ -3,7 +3,7 @@
  * 复用约定：权限判断复用 store/session 的 can；页面在 onShow 时调用 refreshPermissions。
  * 关键约束：前端只做入口显隐，服务端必须二次校验权限。
  */
-import { type PermissionKey } from '@shared-types/permissions'
+import { type PermissionKey } from '../shared/types/permissions'
 import { can as canPermission } from '../store/session'
 
 export const permissionVisibilityBehavior = Behavior({

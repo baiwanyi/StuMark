@@ -1,12 +1,13 @@
 /**
  * 云函数调用适配器：统一封装 wx.cloud.callFunction，禁止页面直接调用云函数或发 HTTP 请求。
  * 复用约定：以伪 HTTP 事件 POST 到 api 云函数 `/api/<domain>/<action>`，解析框架六字段包络；
- * requestId、超时、错误码与类型统一在本层处理，页面只接收业务数据或 ApiClientError。
+ * requestId、超时、错误码与类型统一在本层处理，页面只接收业务数据或 ApiClientError；
+ * 共享类型与工具来自同步生成的 shared 目录（源：根 packages/shared-types、shared-utils）。
  * 关键约束：超时与网络异常统一转为中文错误；响应形态异常抛 API_RESPONSE_INVALID；不输出内部堆栈。
  */
-import { type ApiEnvelope, type ApiErrorCode } from '@shared-types/api'
-import { API_PREFIX, type RouteDomain } from '@shared-types/constants'
-import { isNonEmptyString } from '@shared-utils/format'
+import { type ApiEnvelope, type ApiErrorCode } from '../shared/types/api'
+import { API_PREFIX, type RouteDomain } from '../shared/types/constants'
+import { isNonEmptyString } from '../shared/utils/format'
 import { API_FUNCTION_NAME, API_TIMEOUT_MS } from '../utils/config'
 import { createRequestId } from '../utils/request-id'
 

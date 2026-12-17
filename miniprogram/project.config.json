@@ -16,20 +16,33 @@
         "checkInvalidKey": true,
         "checkSiteMap": true,
         "uploadWithSourceMap": true,
-        "useCompilerPlugins": ["typescript"],
+        "useCompilerPlugins": [
+            "typescript"
+        ],
         "packNpmManually": false,
         "packNpmRelationList": [],
         "minifyWXML": true,
-        "minifyWXSS": true
+        "minifyWXSS": true,
+        "compileWorklet": false,
+        "uglifyFileName": false,
+        "localPlugins": false,
+        "disableUseStrict": false,
+        "condition": false,
+        "babelSetting": {
+            "ignore": [],
+            "disablePlugins": [],
+            "outputPath": ""
+        }
     },
     "compileType": "miniprogram",
     "libVersion": "latest",
-    "appid": "touristappid",
+    "appid": "wx3bae45de695c56e7",
     "projectname": "study-webian-dev",
     "miniprogramRoot": "./",
     "condition": {},
     "editorSetting": {
         "tabIndent": "insertSpaces",
         "tabSize": 4
-    }
+    },
+    "simulatorPluginLibVersion": {}
 }

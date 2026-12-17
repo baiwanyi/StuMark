@@ -1,9 +1,9 @@
 /**
  * 轻量会话 store：维护 userId、角色、家庭与当前孩子，并提供订阅与权限判断。
- * 复用约定：角色权限矩阵来自 @shared-types/permissions；页面通过 subscribeSession 订阅变更后 setData。
+ * 复用约定：角色权限矩阵来自同步生成的 shared/types/permissions；页面通过 subscribeSession 订阅变更后 setData。
  * 关键约束：不持久化敏感信息到本地；登录态由云函数身份决定，前端 session 只作展示与权限显隐。
  */
-import { ROLE_PERMISSIONS, type FamilyRole, type PermissionKey } from '@shared-types/permissions'
+import { ROLE_PERMISSIONS, type FamilyRole, type PermissionKey } from '../shared/types/permissions'
 
 /** 会话快照 */
 export interface SessionState {

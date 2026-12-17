@@ -2,10 +2,7 @@
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
         "types": ["miniprogram-api-typings"],
-        "paths": {
-            "@shared-types/*": ["../packages/shared-types/*"],
-            "@shared-utils/*": ["../packages/shared-utils/*"]
-        }
+        "paths": {}
     },
     "include": ["**/*.ts"],
     "exclude": ["node_modules", "miniprogram_npm"]

@@ -12,6 +12,8 @@
         "cloudbase:verify": "cbf verify",
         "cloudbase:deploy": "cbf deploy",
         "cloudbase:setup-scheduler": "tsx scripts/cloudbase/setup-jobs-scheduler.ts",
+        "miniprogram:sync": "node scripts/miniprogram/sync-shared.mjs",
+        "miniprogram:sync:check": "node scripts/miniprogram/sync-shared.mjs --check",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "typecheck:miniprogram": "tsc --noEmit -p miniprogram/tsconfig.json",

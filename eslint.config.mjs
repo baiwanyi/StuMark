@@ -55,7 +55,7 @@ const importRules = {
 }
 
 export default defineConfig([
-    globalIgnores(['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.cloudbase/**', '**/.codebuddy/**']),
+    globalIgnores(['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.cloudbase/**', '**/.codebuddy/**', '**/miniprogram_npm/**']),
 
     // ==================== 云函数与共享源码（Node.js 后端） ====================
     {

@@ -27,7 +27,7 @@
 
 ## 约定
 
-- 共享类型与纯函数从 `@shared-types/*`、`@shared-utils/*` 导入（`tsconfig.json` 路径映射到仓库根 `packages/`）。
+- 共享类型与纯函数在 `miniprogram/shared/` 中以相对路径引用，目录由 `pnpm run miniprogram:sync` 从仓库根 `packages/shared-types`、`packages/shared-utils` 自动生成（不要手工修改）；修改共享源码后重新运行同步，或执行 `pnpm run miniprogram:sync:check` 检查漂移。微信开发者工具与 IDE H5 预览不会解析 tsconfig paths 别名，因此小程序内不使用 `@shared-types/*`、`@shared-utils/*` 别名。
 - 类型检查：`pnpm run typecheck:miniprogram`（根 `pnpm run typecheck` 不包含小程序）。
 - 视觉变量统一在 `styles/design-tokens.wxss` 定义，不在页面硬编码色值。
 - 当前页面多为 S2/S3/S4 之前的框架骨架：表单只做前端校验并提示后续接入，后端接口在对应阶段补齐。
