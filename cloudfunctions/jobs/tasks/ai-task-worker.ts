@@ -14,7 +14,8 @@ import { callRpcObject } from '../lib/db'
 const LEASE_MS = 150_000
 /** 合法的 AI 任务类型 */
 const TASK_TYPES: readonly string[] = [
-    'task_grade', 'quiz_generate', 'quiz_grade', 'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
+    'task_grade', 'task_name', 'task_question', 'task_chat', 'quiz_generate', 'quiz_grade',
+    'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
 ]
 
 /** 领取到的任务 */
@@ -75,6 +76,44 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
             }
             return { ...result, graded: false }
         }
+        case 'task_name': {
+            const taskId = task.payload['taskId']
+            const title = typeof result['title'] === 'string' ? result['title'].trim().slice(0, 128) : ''
+            if (typeof taskId === 'number' && title.length > 0) {
+                const named = await callRpcObject('cb_task_set_title', {
+                    p_family_id: task.familyId,
+                    p_child_id: task.payload['childId'] ?? 0,
+                    p_task_id: taskId,
+                    p_title: title,
+                })
+                if (readBoolField(named, 'ok')) {
+                    await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+                    return { ...result, named: true }
+                }
+            }
+            return { ...result, named: false }
+        }
+        case 'task_chat': {
+            const taskId = task.payload['taskId']
+            const reply = typeof result['reply'] === 'string' ? result['reply'].trim() : ''
+            if (typeof taskId === 'number' && reply.length > 0) {
+                const replied = await callRpcObject('cb_task_chat_reply', {
+                    p_family_id: task.familyId,
+                    p_child_id: task.payload['childId'] ?? 0,
+                    p_task_id: taskId,
+                    p_source_ai_task_id: task.id,
+                    p_content: reply,
+                })
+                if (typeof replied['messageId'] === 'number') {
+                    await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+                    return { reply, replied: true }
+                }
+            }
+            return { ...result, replied: false }
+        }
+        case 'task_question':
+            await settleCredit(task, typeof task.payload['creditCost'] === 'number' ? task.payload['creditCost'] : 0)
+            return result
         case 'preview_analyze': {
             const lessonId = task.payload['lessonId']
             if (typeof lessonId === 'number') {

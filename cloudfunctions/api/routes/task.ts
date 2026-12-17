@@ -9,7 +9,8 @@ import { type RouteDefinition } from 'cloudbaseone/runtime/core'
 import { type ApiPayload, type ApiScope, okResult, readBody, requireIdentity } from '../lib/response'
 import { createAuthGuards } from '../middleware/auth'
 import {
-    addTaskMessage, createTask, getTask, listTaskMessages, listTasks, requestGrade, submitTask,
+    addTaskMessage, createTask, getTask, listTaskMessages, listTasks,
+    requestChat, requestGrade, requestName, requestQuestion, submitTask,
 } from '../services/task'
 
 /** 从请求体读取字符串 */
@@ -102,6 +103,59 @@ const gradeRoute: RouteDefinition<ApiScope, ApiPayload> = {
     },
 }
 
+/** 请求 AI 起名 */
+const nameRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/task/name',
+    guards: createAuthGuards('task/name', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const body = readBody(ctx)
+        const result = await requestName(
+            requireIdentity(ctx.scope),
+            readNumber(body, 'taskId'),
+            readString(body, 'content'),
+            readString(body, 'requestId'),
+        )
+        return okResult(ctx.scope, result)
+    },
+}
+
+/** 请求 AI 出题 */
+const questionRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/task/question',
+    guards: createAuthGuards('task/question', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const body = readBody(ctx)
+        const result = await requestQuestion(
+            requireIdentity(ctx.scope),
+            readString(body, 'subject'),
+            readString(body, 'grade'),
+            readString(body, 'type'),
+            readString(body, 'content'),
+            readString(body, 'requestId'),
+        )
+        return okResult(ctx.scope, result)
+    },
+}
+
+/** 请求 AI 对话回复 */
+const chatRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/task/chat',
+    guards: createAuthGuards('task/chat', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const body = readBody(ctx)
+        const result = await requestChat(
+            requireIdentity(ctx.scope),
+            readNumber(body, 'taskId'),
+            readString(body, 'content'),
+            readString(body, 'requestId'),
+        )
+        return okResult(ctx.scope, result)
+    },
+}
+
 /** 追加对话消息 */
 const messageAddRoute: RouteDefinition<ApiScope, ApiPayload> = {
     method: '*',
@@ -138,6 +192,9 @@ export const taskRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     detailRoute,
     submitRoute,
     gradeRoute,
+    nameRoute,
+    questionRoute,
+    chatRoute,
     messageAddRoute,
     messagesRoute,
 ]

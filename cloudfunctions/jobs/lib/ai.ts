@@ -10,7 +10,7 @@ import type { AI } from '@cloudbase/js-sdk/ai'
 import type { AiService } from 'cloudbaseone/ai'
 
 /** 长任务类型 */
-export type AiTaskType = 'task_grade' | 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
+export type AiTaskType = 'task_grade' | 'task_name' | 'task_question' | 'task_chat' | 'quiz_generate' | 'quiz_grade' | 'preview_analyze' | 'note_evaluate' | 'library_hint' | 'library_paper'
 
 /** AI 服务单例 */
 let cachedService: AiService | null = null
@@ -60,12 +60,28 @@ export async function generateTaskResult<T = Record<string, unknown>>(
     return result.data
 }
 
-/** 依据任务类型构造提示词 */
-function buildInstruction(taskType: AiTaskType, payload: Record<string, unknown>): string {
+/** 依据任务类型构造提示词（导出供纯规则测试） */
+export function buildInstruction(taskType: AiTaskType, payload: Record<string, unknown>): string {
     const content = typeof payload['content'] === 'string' ? payload['content'] : ''
     switch (taskType) {
         case 'task_grade':
             return `你是作文与读书笔记评分老师。请依据内容给出 A+、A、B、C、D、E 六个等级之一（字段 grade）与 0-100 的数值分（字段 score），并给出简短评语（字段 comment）。仅输出合法 JSON。内容：${content}`
+        case 'task_name': {
+            const subject = typeof payload['subject'] === 'string' ? payload['subject'] : '语文'
+            return `你是作文与读书笔记起名助手。请依据内容为这份作业起一个不超过 20 字的标题，返回 JSON：{"title": "..."}。学科：${subject}。内容：${content}`
+        }
+        case 'task_question': {
+            const subject = typeof payload['subject'] === 'string' ? payload['subject'] : '语文'
+            const grade = typeof payload['grade'] === 'string' ? payload['grade'] : '五年级'
+            const type = typeof payload['type'] === 'string' ? payload['type'] : 'composition'
+            return `你是小学到初中学科出题老师。请依据学科、年级与作业类型出 1 道题并返回 JSON：{"stem": "题目", "hint": "简要思路"}。学科：${subject}，年级：${grade}，作业类型：${type}。参考内容：${content}`
+        }
+        case 'task_chat': {
+            const history = Array.isArray(payload['history'])
+                ? payload['history'].filter((item): item is string => typeof item === 'string').slice(-8).join('\n')
+                : ''
+            return `你是作业辅导助手，依据作业内容耐心答疑，可给出示范但先引导孩子思考。返回 JSON：{"reply": "..."}。作业内容：${content}。对话记录：${history}`
+        }
         case 'quiz_generate':
             return `根据以下学习心得生成 20 道测验题（简答 10 道、单选与多选各至少 1 道，总分 100）。以 JSON 数组返回，每题含 id、type（single/multiple/short）、stem、options、score。学习心得：${content}`
         case 'quiz_grade':

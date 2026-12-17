@@ -213,49 +213,70 @@ export async function requestGrade(
     }
     assertTextSafe(detail.submission.content)
 
-    const creditCost = await readScorePrice()
-    const balance = await getBalance(identity)
-    if (balance.balance < creditCost) {
-        throw new ApiError('QUOTA_EXCEEDED', 'AI 点数不足，请先补充点数')
-    }
-    await applyLedger({
-        familyId: identity.familyId,
-        direction: 'reserve',
-        amount: creditCost,
-        bizType: 'ai_score',
+    const creditCost = await readPrice('ai_score', 5)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'task_grade',
+        actionCode: 'ai_score',
         bizId: String(taskId),
-        idempotencyKey: buildIdempotencyKey(identity.familyId, 'ai_score', String(taskId), 'reserve'),
-        priceListVersion: 'v1',
-        platform: '',
-        batchId: null,
-    })
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: identity.familyId,
-        p_child_id: childId,
-        p_task_type: 'task_grade',
-        p_payload: {
+        creditCost,
+        payload: {
             taskId,
             submissionId: detail.submission.id,
             childId,
             content: detail.submission.content,
             creditCost,
         },
-        p_idempotency_key: buildIdempotencyKey(identity.familyId, 'task_grade', String(taskId), 'enqueue'),
+    })
+    return { ...enqueued, creditCost }
+}
+
+/** 通用付费 AI 入队：按 actionCode 读价目、校验余额、预扣点数并入队，返回任务标识与幂等标记 */
+async function enqueuePaidAiTask(input: {
+    readonly identity: IdentityScope
+    readonly childId: number
+    readonly taskType: string
+    readonly actionCode: string
+    readonly bizId: string
+    readonly creditCost: number
+    readonly payload: Record<string, unknown>
+}): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
+    const balance = await getBalance(input.identity)
+    if (balance.balance < input.creditCost) {
+        throw new ApiError('QUOTA_EXCEEDED', 'AI 点数不足，请先补充点数')
+    }
+    await applyLedger({
+        familyId: input.identity.familyId,
+        direction: 'reserve',
+        amount: input.creditCost,
+        bizType: input.actionCode,
+        bizId: input.bizId,
+        idempotencyKey: buildIdempotencyKey(input.identity.familyId, input.actionCode, input.bizId, 'reserve'),
+        priceListVersion: 'v1',
+        platform: '',
+        batchId: null,
+    })
+    const data = await callRpcObject('cb_ai_task_enqueue', {
+        p_family_id: input.identity.familyId,
+        p_child_id: input.childId,
+        p_task_type: input.taskType,
+        p_payload: input.payload,
+        p_idempotency_key: buildIdempotencyKey(input.identity.familyId, input.taskType, input.bizId, 'enqueue'),
     })
     return {
         taskId: readInt(data['taskId']) ?? 0,
         replayed: readBool(data['replayed']),
-        creditCost,
     }
 }
 
-/** 读取当前生效的 AI 评分点数，缺失给价目默认值 5 */
-async function readScorePrice(): Promise<number> {
+/** 读取当前生效的 AI 动作点数，缺失时用价目默认值 */
+async function readPrice(actionCode: string, fallback: number): Promise<number> {
     const data = await callRpcObject('cb_credit_price_list', {})
     const items = readObjectArray(data['items'])
-    const score = items.find((item): boolean => item['actionCode'] === 'ai_score')
-    const cost = score === undefined ? null : readInt(score['creditCost'])
-    return cost !== null && cost > 0 ? cost : 5
+    const price = items.find((item): boolean => item['actionCode'] === actionCode)
+    const cost = price === undefined ? null : readInt(price['creditCost'])
+    return cost !== null && cost > 0 ? cost : fallback
 }
 
 /** 追加作业对话消息 */
@@ -304,4 +325,113 @@ export async function listTaskMessages(
         createdAt: item['createdAt'] ?? null,
     }))
     return { items }
+}
+
+/** 请求 AI 起名：校验作业归属与内容安全，预扣点数入队，结果回写作业标题 */
+export async function requestName(
+    identity: IdentityScope,
+    taskId: number,
+    content: string,
+    requestId: string,
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
+    await assertIdentityCurrent(identity)
+    if (!Number.isSafeInteger(taskId) || taskId <= 0 || requestId.trim().length === 0) {
+        throw new ApiError('VALIDATION_FAILED', '起名请求参数无效')
+    }
+    assertTextSafe(content)
+    const detail = await getTask(identity, taskId)
+    if (!detail.found || detail.task === null) {
+        throw new ApiError('NOT_FOUND', '作业不存在')
+    }
+    const creditCost = await readPrice('ai_name', 2)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId: resolveActiveChildId(identity),
+        taskType: 'task_name',
+        actionCode: 'ai_name',
+        bizId: `${taskId}:${requestId}`,
+        creditCost,
+        payload: {
+            taskId,
+            childId: resolveActiveChildId(identity),
+            subject: detail.task.subject,
+            content,
+            creditCost,
+        },
+    })
+    return { ...enqueued, creditCost }
+}
+
+/** 请求 AI 出题：按学科/年级/类型生成题目，预扣点数入队，结果存 AI 任务返回供页面展示 */
+export async function requestQuestion(
+    identity: IdentityScope,
+    subject: string,
+    grade: string,
+    type: string,
+    content: string,
+    requestId: string,
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
+    await assertIdentityCurrent(identity)
+    if (requestId.trim().length === 0 || subject.length > 32 || grade.length > 32) {
+        throw new ApiError('VALIDATION_FAILED', '出题请求参数无效')
+    }
+    if (!isValidTaskType(type)) {
+        throw new ApiError('VALIDATION_FAILED', '作业类型无效')
+    }
+    if (content.trim().length > 0) {
+        assertTextSafe(content)
+    }
+    const creditCost = await readPrice('ai_question', 3)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId: resolveActiveChildId(identity),
+        taskType: 'task_question',
+        actionCode: 'ai_question',
+        bizId: requestId,
+        creditCost,
+        payload: { childId: resolveActiveChildId(identity), subject, grade, type, content, creditCost },
+    })
+    return { ...enqueued, creditCost }
+}
+
+/** 请求 AI 对话回复：先写用户消息，再带最近对话预扣点数入队，回复由 worker 回写 assistant 消息 */
+export async function requestChat(
+    identity: IdentityScope,
+    taskId: number,
+    content: string,
+    requestId: string,
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
+    await assertIdentityCurrent(identity)
+    if (!Number.isSafeInteger(taskId) || taskId <= 0 || requestId.trim().length === 0) {
+        throw new ApiError('VALIDATION_FAILED', '对话请求参数无效')
+    }
+    assertTextSafe(content)
+    const detail = await getTask(identity, taskId)
+    if (!detail.found || detail.task === null) {
+        throw new ApiError('NOT_FOUND', '作业不存在')
+    }
+    await addTaskMessage(identity, taskId, 'user', content)
+    const messages = await listTaskMessages(identity, taskId)
+    const history = messages.items
+        .filter((item): boolean => item.role === 'user' || item.role === 'assistant')
+        .slice(-8)
+        .map((item): string => `${item.role}: ${item.content}`)
+    const creditCost = await readPrice('ai_chat', 3)
+    const childId = resolveActiveChildId(identity)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'task_chat',
+        actionCode: 'ai_chat',
+        bizId: `${taskId}:${requestId}`,
+        creditCost,
+        payload: {
+            taskId,
+            childId,
+            content,
+            history,
+            creditCost,
+        },
+    })
+    return { ...enqueued, creditCost }
 }
