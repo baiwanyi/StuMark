@@ -1,10 +1,21 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+        <text class="page-subtitle">购买记录与发放状态</text>
     </view>
-    <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <view wx:else class="section card">
+        <view wx:for="{{rows}}" wx:key="id" class="order-row">
+            <view class="row">
+                <text class="order-title">{{item.skuCode}}</text>
+                <text class="text-secondary">{{item.statusText}}</text>
+            </view>
+            <text class="text-secondary">¥{{item.amountText}} · {{item.creditAmount}} 点 · {{item.timeText}}</text>
+            <text class="text-secondary">单号：{{item.orderNo}}</text>
+        </view>
+        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无订单" description="购买套餐或积分包后，记录会展示在这里。" />
+        <button wx:if="{{hasMore}}" class="btn btn-ghost btn-block" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
+    </view>
 </view>

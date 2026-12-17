@@ -1,10 +1,31 @@
 <view class="page">
-    <view class="page-header">
-        <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+    <view class="page-header row">
+        <view>
+            <text class="page-title">{{title}}</text>
+            <text class="page-subtitle">孩子档案与启用状态</text>
+        </view>
+        <button class="btn btn-primary" bindtap="onAddChild">添加孩子</button>
     </view>
-    <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <view wx:else class="section card">
+        <view wx:for="{{rows}}" wx:key="id" class="child-row">
+            <view class="row">
+                <text class="child-name">{{item.name}}</text>
+                <text class="text-secondary">{{item.statusText}}</text>
+            </view>
+            <view class="row">
+                <text class="text-secondary">年级：{{item.grade || '未填写'}}</text>
+                <t-button
+                    theme="light"
+                    size="small"
+                    data-id="{{item.id}}"
+                    data-status="{{item.status}}"
+                    bind:tap="onToggleStatus"
+                >{{item.status === 'active' ? '停用' : '恢复'}}</t-button>
+            </view>
+        </view>
+        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无孩子档案" description="添加或绑定孩子后，档案会展示在这里。" />
+    </view>
 </view>

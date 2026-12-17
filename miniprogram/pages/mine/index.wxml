@@ -1,25 +1,28 @@
 <view class="page page--tabbar">
     <view class="page-header">
         <text class="page-title">我的</text>
-        <text class="page-subtitle">当前身份：{{nickname}}</text>
+        <text class="page-subtitle">{{nickname}}</text>
     </view>
-    <view class="section card">
+    <view wx:if="{{hasCredit}}" class="section card">
+        <text class="section-title">AI 点数余额</text>
+        <text class="balance-value">{{creditBalance}}</text>
+    </view>
+    <view wx:if="{{isParent}}" class="section card">
         <text class="section-title">家长中心</text>
-        <t-cell title="孩子管理" description="孩子档案与 PIN" arrow bind:click="onOpenChildren" />
-        <t-cell title="绑定孩子" description="生成绑定码让孩子扫码加入" arrow bind:click="onOpenBindChild" />
+        <t-cell title="孩子管理" description="孩子档案与启用状态" arrow bind:click="onOpenChildren" />
+        <t-cell title="绑定孩子" description="添加孩子档案" arrow bind:click="onOpenBindChild" />
         <t-cell title="规则配置" description="积分规则与兑换设置" arrow bind:click="onOpenRules" />
         <t-cell title="操作日志" description="家庭操作与审计记录" arrow bind:click="onOpenAudit" />
     </view>
     <view class="section card">
-        <text class="section-title">点数与商业化</text>
+        <text class="section-title">点数与套餐</text>
         <t-cell title="套餐与点数" description="当前套餐、余额与到期日" arrow bind:click="onOpenMembership" />
-        <t-cell title="订单查询" description="购买记录与补单状态" arrow bind:click="onOpenOrders" />
+        <t-cell title="订单查询" description="购买记录与发放状态" arrow bind:click="onOpenOrders" />
         <t-cell title="点数流水" description="点数发放、消耗与过期明细" arrow bind:click="onOpenCredits" />
-        <t-cell title="AI 用量" description="按功能统计 token 与点数消耗" arrow bind:click="onOpenUsage" />
+        <t-cell wx:if="{{isParent}}" title="AI 用量" description="按功能统计 Token 与点数消耗" arrow bind:click="onOpenUsage" />
     </view>
     <view class="section card">
         <text class="section-title">其他</text>
         <t-cell title="分享卡预览" description="作业与积分分享卡" arrow bind:click="onOpenShareCard" />
     </view>
-    <view class="placeholder-band">登录态、身份切换与各入口权限显隐将在 S2/S4 接入。</view>
 </view>

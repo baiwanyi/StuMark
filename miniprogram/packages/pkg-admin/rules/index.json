@@ -1,3 +1,6 @@
 {
-    "navigationBarTitleText": "规则配置"
+    "navigationBarTitleText": "规则配置",
+    "usingComponents": {
+        "empty-state": "../../../components/empty-state/index"
+    }
 }

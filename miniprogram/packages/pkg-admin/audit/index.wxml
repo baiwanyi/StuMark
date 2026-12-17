@@ -1,10 +1,21 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+        <text class="page-subtitle">家庭操作与权限审计记录</text>
     </view>
-    <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <view wx:else class="section card">
+        <view wx:for="{{rows}}" wx:key="id" class="audit-row">
+            <view class="row">
+                <text class="audit-action">{{item.action}}</text>
+                <text class="text-secondary">{{item.result === 'success' ? '成功' : '拒绝'}}</text>
+            </view>
+            <text class="text-secondary">{{item.resourceType}} · {{item.actorRole}} · {{item.timeText}}</text>
+            <text wx:if="{{item.reason}}" class="text-secondary">原因：{{item.reason}}</text>
+        </view>
+        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无操作记录" description="家庭内的管理操作会记录在这里。" />
+        <button wx:if="{{hasMore}}" class="btn btn-ghost btn-block" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
+    </view>
 </view>

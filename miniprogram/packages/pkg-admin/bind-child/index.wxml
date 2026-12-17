@@ -1,10 +1,14 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+        <text class="page-subtitle">添加孩子档案后，可在孩子端登录绑定</text>
     </view>
     <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+        <t-input label="孩子昵称" placeholder="例如：小明" value="{{nickname}}" bind:change="onNicknameChange" />
+        <t-input label="年级" placeholder="例如：五年级" value="{{grade}}" bind:change="onGradeChange" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <view class="section" style="margin-top: 32rpx;">
+        <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onAdd">添加孩子</t-button>
+    </view>
+    <view class="placeholder-band">小程序码扫码绑定待平台侧能力开放后启用。</view>
 </view>

@@ -1,3 +1,6 @@
 {
-    "navigationBarTitleText": "点数流水"
+    "navigationBarTitleText": "点数中心",
+    "usingComponents": {
+        "empty-state": "../../../components/empty-state/index"
+    }
 }

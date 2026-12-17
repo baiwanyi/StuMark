@@ -1,10 +1,38 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+        <text class="page-subtitle">当前套餐与 AI 点数余额</text>
     </view>
-    <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <block wx:else>
+        <view class="section card">
+            <text class="section-title">我的点数</text>
+            <text class="balance-value">{{balance}}</text>
+        </view>
+        <view wx:if="{{subscription}}" class="section card">
+            <text class="section-title">当前订阅</text>
+            <text class="text-secondary">套餐：{{subscription.planCode}} · 状态：{{subscription.status}}</text>
+            <text class="text-secondary">每期点数：{{subscription.creditPerPeriod}}</text>
+        </view>
+        <view wx:else class="section card">
+            <text class="text-secondary">当前免费版，暂无付费订阅</text>
+        </view>
+        <view class="section card">
+            <text class="section-title">套餐</text>
+            <view wx:for="{{plans}}" wx:key="planCode" class="plan-row">
+                <text class="plan-title">{{item.title}} · {{item.creditPerPeriod}} 点/月</text>
+                <text wx:if="{{!isIos && item.priceFen > 0}}" class="text-secondary">¥{{item.priceText}}</text>
+            </view>
+        </view>
+        <view class="section card">
+            <text class="section-title">积分包</text>
+            <view wx:for="{{packs}}" wx:key="skuCode" class="plan-row">
+                <text class="plan-title">{{item.title}} · {{item.creditAmount}} 点</text>
+                <text wx:if="{{!isIos}}" class="text-secondary">¥{{item.priceText}}</text>
+            </view>
+        </view>
+        <view class="placeholder-band">购买入口将在支付能力开放后提供；iOS 端不展示价格与购买引导。</view>
+    </block>
 </view>

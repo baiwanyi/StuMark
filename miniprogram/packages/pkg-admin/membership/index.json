@@ -1,3 +1,6 @@
 {
-    "navigationBarTitleText": "套餐与点数"
+    "navigationBarTitleText": "套餐与点数",
+    "usingComponents": {
+        "empty-state": "../../../components/empty-state/index"
+    }
 }

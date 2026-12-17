@@ -1,10 +1,17 @@
 <view class="page">
     <view class="page-header">
         <text class="page-title">{{title}}</text>
-        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+        <text class="page-subtitle">家庭当前的积分与兑换规则</text>
     </view>
-    <view class="card">
-        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+    <view wx:else class="section card">
+        <view wx:for="{{rows}}" wx:key="id" class="rule-row">
+            <text class="rule-key">{{item.category}} · {{item.key}}</text>
+            <text class="text-secondary">{{item.valueText}}</text>
+        </view>
+        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无规则配置" description="家庭尚未配置积分与兑换规则。" />
+        <view class="placeholder-band">规则编辑将在权限与审计完善后开放。</view>
+    </view>
 </view>
