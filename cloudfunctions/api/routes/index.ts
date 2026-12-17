@@ -4,6 +4,8 @@
  * 关键约束：路由路径相对 pathPrefix('/api') 书写；域间不得出现重复路径，重复由框架注册表暴露。
  */
 import { type RouteDefinition } from 'cloudbaseone/runtime/core'
+import { adminRoutes } from './admin'
+import { billingRoutes } from './billing'
 import { exchangeRoutes } from './exchange'
 import { familyRoutes } from './family'
 import { libraryRoutes } from './library'
@@ -14,13 +16,15 @@ import { taskRoutes } from './task'
 import { weeklyRoutes } from './weekly'
 import { type ApiPayload, type ApiScope } from '../lib/response'
 
-/** 全部业务路由：MVP 五域 + P1 学习中心/周报/题库 */
+/** 全部业务路由：MVP 域 + S4 商业化/家长中心 + P1 学习中心/周报/题库 */
 export const apiRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     ...familyRoutes,
     ...pointRoutes,
     ...exchangeRoutes,
     ...quotaRoutes,
     ...taskRoutes,
+    ...billingRoutes,
+    ...adminRoutes,
     ...stumarkRoutes,
     ...weeklyRoutes,
     ...libraryRoutes,
