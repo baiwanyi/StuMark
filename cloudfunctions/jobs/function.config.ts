@@ -14,5 +14,6 @@ export default defineFunctionConfig({
     runtime: 'Nodejs24.11',
     triggers: [{ type: 'event' }],
     envKeys: [],
+    optionalEnvKeys: ['JOBS_BATCH_SIZE'],
     sync: 'optional',
 })
