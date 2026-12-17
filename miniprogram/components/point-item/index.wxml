@@ -1,0 +1,9 @@
+<view class="point-item">
+    <view class="point-item__main">
+        <text class="point-item__title">{{title}}</text>
+        <text class="point-item__time">{{timeText}}</text>
+    </view>
+    <text class="point-item__amount {{amount >= 0 ? 'point-item__amount--plus' : 'point-item__amount--minus'}}">
+        {{amount > 0 ? '+' : ''}}{{amount}}
+    </text>
+</view>

@@ -1,0 +1,72 @@
+{
+    "pages": [
+        "pages/onboarding/index",
+        "pages/home/index",
+        "pages/task/list/index",
+        "pages/task/edit/index",
+        "pages/task/detail/index",
+        "pages/points/index",
+        "pages/mine/index"
+    ],
+    "subPackages": [
+        {
+            "root": "packages/pkg-admin",
+            "pages": [
+                "children/index",
+                "bind-child/index",
+                "rules/index",
+                "membership/index",
+                "orders/index",
+                "credits/index",
+                "ai-usage/index",
+                "audit/index"
+            ]
+        },
+        {
+            "root": "packages/pkg-share",
+            "pages": ["share/card/index"]
+        }
+    ],
+    "preloadRule": {
+        "pages/home/index": {
+            "network": "all",
+            "packages": ["packages/pkg-admin"]
+        }
+    },
+    "window": {
+        "navigationBarTitleText": "学迹Plus",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8FA",
+        "backgroundTextStyle": "light"
+    },
+    "tabBar": {
+        "custom": true,
+        "color": "#5C6672",
+        "selectedColor": "#2D6CDF",
+        "backgroundColor": "#FFFFFF",
+        "borderStyle": "white",
+        "list": [
+            {
+                "pagePath": "pages/home/index",
+                "text": "首页"
+            },
+            {
+                "pagePath": "pages/task/list/index",
+                "text": "作业"
+            },
+            {
+                "pagePath": "pages/mine/index",
+                "text": "我的"
+            }
+        ]
+    },
+    "usingComponents": {
+        "t-button": "tdesign-miniprogram/button/button",
+        "t-cell": "tdesign-miniprogram/cell/cell",
+        "t-input": "tdesign-miniprogram/input/input"
+    },
+    "lazyCodeLoading": "requiredComponents",
+    "sitemapLocation": "sitemap.json",
+    "style": "v2"
+}

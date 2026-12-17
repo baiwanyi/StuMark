@@ -1,0 +1,51 @@
+.credit-bar {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.credit-bar__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.credit-bar__label {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.credit-bar__value {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.credit-bar__value--low {
+    color: var(--color-danger);
+}
+
+.credit-bar__track {
+    height: 12rpx;
+    margin-top: var(--spacing-sm);
+    border-radius: var(--radius-full);
+    background: var(--color-bg);
+    overflow: hidden;
+}
+
+.credit-bar__fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--color-brand);
+}
+
+.credit-bar__fill--low {
+    background: var(--color-danger);
+}
+
+.credit-bar__hint {
+    display: block;
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-danger);
+}

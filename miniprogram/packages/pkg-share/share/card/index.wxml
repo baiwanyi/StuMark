@@ -1,0 +1,10 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">{{title}}</text>
+        <text class="page-subtitle">独立分包 packages/pkg-share，按需加载分享卡预览。</text>
+    </view>
+    <share-card title="作业成长记录" subtitle="分享卡内容将在 S3 接入">
+        <text class="text-secondary">预览占位：Canvas 2D 生成、保存相册与分享菜单将在 S3 接入。</text>
+    </share-card>
+    <view class="placeholder-band">当前为框架骨架，暂无可导出内容。</view>
+</view>

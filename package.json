@@ -14,6 +14,7 @@
         "cloudbase:setup-scheduler": "tsx scripts/cloudbase/setup-jobs-scheduler.ts",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
+        "typecheck:miniprogram": "tsc --noEmit -p miniprogram/tsconfig.json",
         "test": "vitest run",
         "format": "prettier --write ."
     },

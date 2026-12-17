@@ -1,0 +1,10 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">{{title}}</text>
+        <text class="page-subtitle">页面骨架已就绪，业务功能将在后续阶段接入。</text>
+    </view>
+    <view class="card">
+        <text class="text-secondary">该页面属于分包 packages/pkg-admin，后续通过 services 层对接业务接口。</text>
+    </view>
+    <view class="placeholder-band">当前为框架骨架，暂无业务数据。</view>
+</view>

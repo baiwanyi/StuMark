@@ -1,0 +1,41 @@
+/**
+ * 设计 token：颜色、字号、间距与圆角变量，供页面、自定义组件与 TDesign 主题统一引用。
+ * 复用约定：所有样式只引用本文件的 CSS 变量，不硬编码色值；组件样式随主题变化自动生效。
+ * 关键约束：仅定义视觉变量，不写业务样式与平台 API 逻辑。
+ */
+page {
+    --color-brand: #2d6cdf;
+    --color-brand-weak: #eaf1ff;
+    --color-success: #0f9f6e;
+    --color-warning: #d97706;
+    --color-danger: #d64545;
+    --color-text-primary: #1f2329;
+    --color-text-secondary: #5c6672;
+    --color-text-tertiary: #8a94a6;
+    --color-border: #e7ebf0;
+    --color-bg: #f6f8fa;
+    --color-surface: #ffffff;
+    --font-size-xs: 22rpx;
+    --font-size-sm: 26rpx;
+    --font-size-md: 30rpx;
+    --font-size-lg: 34rpx;
+    --font-size-xl: 40rpx;
+    --font-size-display: 56rpx;
+    --line-height-normal: 1.5;
+    --spacing-xs: 8rpx;
+    --spacing-sm: 12rpx;
+    --spacing-md: 16rpx;
+    --spacing-lg: 24rpx;
+    --spacing-xl: 32rpx;
+    --radius-sm: 8rpx;
+    --radius-md: 16rpx;
+    --radius-lg: 24rpx;
+    --radius-full: 999rpx;
+    --shadow-card: 0 4rpx 16rpx rgba(31, 35, 41, 0.06);
+    --td-brand-color: #2d6cdf;
+    --td-brand-color-active: #1f58c0;
+    --td-brand-color-focus: #eaf1ff;
+    --td-text-color-primary: #1f2329;
+    --td-text-color-secondary: #5c6672;
+    --td-radius-default: 16rpx;
+}

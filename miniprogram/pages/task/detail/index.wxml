@@ -1,0 +1,20 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">作业详情</text>
+        <text class="page-subtitle">作业编号：{{taskId || '未指定'}}</text>
+    </view>
+    <view class="section">
+        <task-card task-id="{{taskId}}" title="作业详情骨架" subject="等待 S3 接入" status-text="骨架" />
+    </view>
+    <view class="section row">
+        <text class="text-secondary">截止倒计时</text>
+        <countdown end-at="{{endAt}}" />
+    </view>
+    <view class="card">
+        <text class="section-title">提交与评分</text>
+        <text class="text-secondary">提交表单、图片上传、AI 评分与积分入账将在 S3 接入。</text>
+    </view>
+    <view class="section" style="margin-top: 32rpx;">
+        <button class="btn btn-ghost btn-block" bindtap="onBackToList">返回作业列表</button>
+    </view>
+</view>

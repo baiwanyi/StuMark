@@ -1,0 +1,4 @@
+<view class="countdown">
+    <text class="countdown__label">剩余时间</text>
+    <text class="countdown__value">{{remainText || '--:--'}}</text>
+</view>

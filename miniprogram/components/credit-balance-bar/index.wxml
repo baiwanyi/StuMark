@@ -1,0 +1,10 @@
+<view class="credit-bar">
+    <view class="credit-bar__header">
+        <text class="credit-bar__label">AI 点数</text>
+        <text class="credit-bar__value {{isLow ? 'credit-bar__value--low' : ''}}">{{balance}}</text>
+    </view>
+    <view class="credit-bar__track">
+        <view class="credit-bar__fill {{isLow ? 'credit-bar__fill--low' : ''}}" style="width: {{percent}}%;"></view>
+    </view>
+    <text wx:if="{{isLow}}" class="credit-bar__hint">点数偏低，请留意补充</text>
+</view>

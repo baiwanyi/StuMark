@@ -1,0 +1,24 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">布置作业</text>
+        <text class="page-subtitle">填写作业信息，保存后可提交并申请 AI 评分</text>
+    </view>
+    <view class="card">
+        <t-input label="作业标题" placeholder="例如：第三单元课后练习" value="{{title}}" bind:change="onTitleChange" />
+        <t-input label="学科" placeholder="例如：数学" value="{{subject}}" bind:change="onSubjectChange" />
+    </view>
+    <view class="card">
+        <text class="section-title">题目描述</text>
+        <textarea
+            class="textarea"
+            placeholder="输入作业要求或题目内容"
+            value="{{content}}"
+            maxlength="1000"
+            bindinput="onContentInput"
+        />
+    </view>
+    <view class="section" style="margin-top: 32rpx;">
+        <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSave">保存作业</t-button>
+    </view>
+    <view class="placeholder-band">实时保存接口与图片上传将在 S3 接入。</view>
+</view>

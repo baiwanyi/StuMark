@@ -1,0 +1,10 @@
+<view class="share-card">
+    <view class="share-card__header">
+        <text class="share-card__title">{{title}}</text>
+        <text wx:if="{{subtitle}}" class="share-card__subtitle">{{subtitle}}</text>
+    </view>
+    <view class="share-card__body">
+        <slot></slot>
+    </view>
+    <text class="share-card__footer">学迹Plus · 记录每一次成长</text>
+</view>

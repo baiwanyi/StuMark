@@ -1,0 +1,17 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">积分明细</text>
+        <text class="page-subtitle">成长积分流水与月度汇总</text>
+    </view>
+    <view class="section card">
+        <point-ring points="{{totalPoints}}" max="{{100}}" label="成长积分" />
+    </view>
+    <view class="section card">
+        <text class="section-title">积分流水</text>
+        <empty-state
+            title="暂无积分记录"
+            description="作业评分、手动加扣与兑换记录会展示在这里。"
+        />
+    </view>
+    <view class="placeholder-band">积分流水、兑换与预支功能将在 S3 接入。</view>
+</view>

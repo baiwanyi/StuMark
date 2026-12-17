@@ -1,0 +1,32 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">创建你的家庭</text>
+        <text class="page-subtitle">填写家庭名称和昵称，开始记录孩子的成长</text>
+    </view>
+    <view class="card">
+        <t-input
+            label="家庭名称"
+            placeholder="例如：小明家"
+            value="{{familyName}}"
+            bind:change="onFamilyNameChange"
+        />
+        <t-input
+            label="你的昵称"
+            placeholder="请输入昵称"
+            value="{{nickname}}"
+            bind:change="onNicknameChange"
+        />
+    </view>
+    <view class="card">
+        <checkbox-group bindchange="onConsentChange">
+            <label class="row">
+                <checkbox value="agreed" checked="{{isConsented}}" />
+                <text class="text-secondary">我已阅读并同意《用户协议》《隐私政策》《儿童个人信息处理规则》</text>
+            </label>
+        </checkbox-group>
+    </view>
+    <view class="section" style="margin-top: 32rpx;">
+        <t-button theme="primary" block loading="{{isSubmitting}}" bind:tap="onSubmit">创建家庭</t-button>
+    </view>
+    <view class="placeholder-band">说明：后端 family.bootstrap 接口与赠点流程将在 S1 接入，本页当前为框架骨架。</view>
+</view>

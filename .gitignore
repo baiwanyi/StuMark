@@ -4,6 +4,7 @@ coverage/
 data/
 .cloudbase/
 miniprogram/miniprogram_npm/
+miniprogram/project.private.config.json
 .env
 .env.*
 !.env.example

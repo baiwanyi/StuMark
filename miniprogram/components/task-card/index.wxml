@@ -1,0 +1,7 @@
+<view class="task-card" bindtap="onSelect">
+    <view class="task-card__header">
+        <text class="task-card__title">{{title}}</text>
+        <text class="task-card__status">{{statusText}}</text>
+    </view>
+    <text wx:if="{{subject}}" class="task-card__subject">{{subject}}</text>
+</view>

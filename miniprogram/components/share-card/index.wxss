@@ -1,0 +1,35 @@
+.share-card {
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, #ffffff 0%, #eaf1ff 100%);
+    box-shadow: var(--shadow-card);
+}
+
+.share-card__header {
+    display: flex;
+    flex-direction: column;
+}
+
+.share-card__title {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    color: var(--color-text-primary);
+}
+
+.share-card__subtitle {
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.share-card__body {
+    margin-top: var(--spacing-lg);
+}
+
+.share-card__footer {
+    display: block;
+    margin-top: var(--spacing-lg);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    text-align: right;
+}

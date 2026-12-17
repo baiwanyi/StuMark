@@ -1,0 +1,7 @@
+{
+    "navigationBarTitleText": "积分明细",
+    "usingComponents": {
+        "point-ring": "../../components/point-ring/index",
+        "empty-state": "../../components/empty-state/index"
+    }
+}

@@ -1,0 +1,29 @@
+<view class="page page--tabbar">
+    <view class="page-header row">
+        <view>
+            <text class="page-title">作业</text>
+            <text class="page-subtitle">布置、提交与查看 AI 评分</text>
+        </view>
+        <button class="btn btn-primary" bindtap="onCreateTask">新建</button>
+    </view>
+    <view wx:if="{{tasks.length > 0}}" class="section">
+        <view wx:for="{{tasks}}" wx:key="id" class="card" style="margin-bottom: 16rpx;">
+            <task-card
+                task-id="{{item.id}}"
+                title="{{item.title}}"
+                subject="{{item.subject}}"
+                status-text="{{item.statusText}}"
+                bind:select="onTaskSelect"
+            />
+        </view>
+    </view>
+    <view wx:else class="card">
+        <empty-state
+            title="还没有作业"
+            description="布置第一份作业后，这里会展示待办与评分状态。"
+            action-text="去布置"
+            bind:action="onCreateTask"
+        />
+    </view>
+    <view class="placeholder-band">作业列表接口与筛选将在 S3 接入。</view>
+</view>

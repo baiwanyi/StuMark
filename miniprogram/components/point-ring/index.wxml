@@ -1,0 +1,7 @@
+<view class="point-ring">
+    <view class="point-ring__inner">
+        <text class="point-ring__value">{{points}}</text>
+        <text class="point-ring__label">{{label}}</text>
+    </view>
+    <text class="point-ring__percent">目标 {{max}} · 已完成 {{percent}}%</text>
+</view>

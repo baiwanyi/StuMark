@@ -1,0 +1,9 @@
+@import './styles/design-tokens.wxss';
+@import './styles/base.wxss';
+
+page {
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-normal);
+}

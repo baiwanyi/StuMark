@@ -1,0 +1,29 @@
+.tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    height: 100rpx;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    border-top: 1rpx solid var(--color-border);
+    z-index: 100;
+}
+
+.tab-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tab-text {
+    font-size: var(--font-size-md);
+    color: var(--color-text-secondary);
+}
+
+.tab-item--active .tab-text {
+    color: var(--color-brand);
+    font-weight: 600;
+}

@@ -1,0 +1,40 @@
+.point-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md) 0;
+    border-bottom: 1rpx solid var(--color-border);
+}
+
+.point-item:last-child {
+    border-bottom: 0;
+}
+
+.point-item__main {
+    display: flex;
+    flex-direction: column;
+}
+
+.point-item__title {
+    font-size: var(--font-size-md);
+    color: var(--color-text-primary);
+}
+
+.point-item__time {
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+}
+
+.point-item__amount {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+.point-item__amount--plus {
+    color: var(--color-success);
+}
+
+.point-item__amount--minus {
+    color: var(--color-danger);
+}

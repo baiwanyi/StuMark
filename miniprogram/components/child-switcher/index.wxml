@@ -1,0 +1,14 @@
+<view class="child-switcher">
+    <view
+        wx:for="{{children}}"
+        wx:key="id"
+        class="child-switcher__item {{item.id === currentId ? 'child-switcher__item--active' : ''}}"
+        data-child-id="{{item.id}}"
+        bindtap="onSelect"
+    >
+        <text class="child-switcher__name">{{item.name}}</text>
+    </view>
+    <view wx:if="{{children.length === 0}}" class="child-switcher__empty">
+        <text class="text-tertiary">暂无孩子档案</text>
+    </view>
+</view>

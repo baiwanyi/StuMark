@@ -1,0 +1,149 @@
+/**
+ * 基础布局样式：页面容器、卡片、文本层级、按钮与列表行等通用类。
+ * 复用约定：颜色、字号与间距只引用 design-tokens.wxss 的变量；页面通过全局类组合布局。
+ * 关键约束：只做通用展示样式，不包含页面专属选择器。
+ */
+.page {
+    min-height: 100vh;
+    padding: var(--spacing-lg);
+    box-sizing: border-box;
+    background: var(--color-bg);
+}
+
+.page--tabbar {
+    padding-bottom: 160rpx;
+}
+
+.page-header {
+    margin-bottom: var(--spacing-lg);
+}
+
+.page-title {
+    display: block;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.page-subtitle {
+    display: block;
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.section {
+    margin-bottom: var(--spacing-lg);
+}
+
+.section-title {
+    display: block;
+    margin-bottom: var(--spacing-md);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.card {
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.card + .card {
+    margin-top: var(--spacing-md);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.row + .row {
+    margin-top: var(--spacing-md);
+}
+
+.text-secondary {
+    color: var(--color-text-secondary);
+}
+
+.text-tertiary {
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-sm);
+}
+
+.text-danger {
+    color: var(--color-danger);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 80rpx;
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-md);
+    line-height: 1;
+}
+
+.btn-primary {
+    color: #ffffff;
+    background: var(--color-brand);
+}
+
+.btn-ghost {
+    color: var(--color-brand);
+    background: var(--color-brand-weak);
+}
+
+.btn-block {
+    display: flex;
+    width: 100%;
+}
+
+.btn-disabled {
+    opacity: 0.45;
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4rpx 16rpx;
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-xs);
+    color: var(--color-brand);
+    background: var(--color-brand-weak);
+}
+
+.nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md) 0;
+    border-bottom: 1rpx solid var(--color-border);
+}
+
+.nav-row:last-child {
+    border-bottom: 0;
+}
+
+.placeholder-band {
+    margin-top: var(--spacing-lg);
+    padding: var(--spacing-md);
+    border: 1rpx dashed var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-tertiary);
+}
+
+.textarea {
+    width: 100%;
+    min-height: 200rpx;
+    margin-top: var(--spacing-sm);
+    font-size: var(--font-size-md);
+    color: var(--color-text-primary);
+    box-sizing: border-box;
+}
