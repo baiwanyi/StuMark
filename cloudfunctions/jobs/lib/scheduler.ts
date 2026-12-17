@@ -1,5 +1,5 @@
 /**
- * jobs 调度装配：组合三个真实任务、时间窗口与持久化任务锁，暴露统一定时事件处理器。
+ * jobs 调度装配：组合三个周期任务与一个 AI 长任务 worker、时间窗口与持久化任务锁，暴露统一定时事件处理器。
  * 复用约定：复用框架 createScheduler 的时间片/锁/失败隔离；任务锁经 createPgTaskLockStore 落到 PG KV，
  * 避免函数实例重启后内存锁失效导致重复执行。
  * 关键约束：任务名与时间片主键仅含字母数字下划线连字符；任务自身幂等，单任务失败隔离；
@@ -7,6 +7,7 @@
  */
 import { createScheduler, type SchedulerSummary, type TaskLockStore } from 'cloudbaseone/runtime/core'
 import { getRpcClient } from './db'
+import { aiTaskWorker } from '../tasks/ai-task-worker'
 import { creditReconcileTask } from '../tasks/credit-reconcile'
 import { monthlySettleTask } from '../tasks/monthly-settle'
 import { pointExpireTask } from '../tasks/point-expire'
@@ -23,7 +24,7 @@ async function createJobTaskLockStore(): Promise<TaskLockStore> {
 export async function handleTimerEvent(event: unknown): Promise<SchedulerSummary> {
     const lockStore = await createJobTaskLockStore()
     const scheduler = createScheduler({
-        tasks: [monthlySettleTask, pointExpireTask, creditReconcileTask],
+        tasks: [monthlySettleTask, pointExpireTask, creditReconcileTask, aiTaskWorker],
         lockStore,
     })
     return scheduler.handleTimer(event)

@@ -1,0 +1,158 @@
+/**
+ * aiTaskWorker 任务：每分钟领取一个排队中的 AI 长任务，调用 AI 生成结构化结果并回写业务表。
+ * 复用约定：领取/成功/失败经 cb_ai_task_* RPC（行锁 SKIP LOCKED + 租约），AI 调用走 lib/ai 的 cloudbaseone/ai；
+ * 业务回写按 taskType 调对应 RPC（周报分析/心得评估/测验出题）；失败由 fail RPC 计数重试≤2次并退点。
+ * 关键约束：单轮只领取一个任务，失败隔离不影响调度器其他任务；payload 缺 content 时按无内容处理；
+ * 重复领取靠租约与状态机防重；任务产出只写白名单字段，不回显 AI 原始响应。
+ */
+import { type ScheduledTask } from 'cloudbaseone/runtime/core'
+import { generateTaskResult, type AiTaskType } from '../lib/ai'
+import { callRpcObject } from '../lib/db'
+
+/** 领取租约时长：略大于 AI 最大超时 120 秒 */
+const LEASE_MS = 150_000
+/** 合法的 AI 任务类型 */
+const TASK_TYPES: readonly string[] = [
+    'quiz_generate', 'quiz_grade', 'preview_analyze', 'note_evaluate', 'library_hint', 'library_paper',
+]
+
+/** 领取到的任务 */
+interface ClaimedTask {
+    readonly id: number
+    readonly familyId: number
+    readonly taskType: AiTaskType
+    readonly payload: Record<string, unknown>
+}
+
+/** 读取领取结果：claimed=false 返回 null */
+function readClaim(data: Record<string, unknown>): ClaimedTask | null {
+    if (data['claimed'] !== true) return null
+    const id = data['id']
+    const familyId = data['familyId']
+    const taskType = data['taskType']
+    if (typeof id !== 'number' || typeof familyId !== 'number'
+        || typeof taskType !== 'string' || !TASK_TYPES.includes(taskType)) {
+        return null
+    }
+    const payload = data['payload']
+    return {
+        id,
+        familyId,
+        taskType: taskType as AiTaskType,
+        payload: typeof payload === 'object' && payload !== null && !Array.isArray(payload)
+            ? payload as Record<string, unknown>
+            : {},
+    }
+}
+
+/** AI 产出回写业务表：按任务类型调对应 RPC */
+async function persistResult(task: ClaimedTask, result: Record<string, unknown>): Promise<Record<string, unknown>> {
+    switch (task.taskType) {
+        case 'preview_analyze': {
+            const lessonId = task.payload['lessonId']
+            if (typeof lessonId === 'number') {
+                await callRpcObject('cb_preview_upsert', {
+                    p_family_id: task.familyId,
+                    p_child_id: task.payload['childId'] ?? 0,
+                    p_lesson_id: lessonId,
+                    p_content: {},
+                    p_analysis: result,
+                    p_completeness: typeof result['completeness'] === 'number' ? result['completeness'] : 0,
+                })
+            }
+            return result
+        }
+        case 'note_evaluate': {
+            const noteId = task.payload['noteId']
+            if (typeof noteId === 'number') {
+                await callRpcObject('cb_note_set_evaluation', {
+                    p_family_id: task.familyId,
+                    p_note_id: noteId,
+                    p_evaluation: result,
+                    p_completeness: typeof result['completeness'] === 'number' ? result['completeness'] : 0,
+                })
+            }
+            return result
+        }
+        case 'quiz_generate': {
+            const lessonId = task.payload['lessonId']
+            const noteId = task.payload['noteId']
+            if (typeof lessonId === 'number' && typeof noteId === 'number') {
+                const questions = Array.isArray(result['questions']) ? result['questions'] : []
+                const deadline = Date.now() + 45 * 60 * 1000
+                const created = await callRpcObject('cb_quiz_create', {
+                    p_family_id: task.familyId,
+                    p_child_id: task.payload['childId'] ?? 0,
+                    p_lesson_id: lessonId,
+                    p_note_id: noteId,
+                    p_questions: questions,
+                    p_deadline_at: deadline,
+                })
+                const quizId = created['quizId']
+                if (typeof quizId === 'number') {
+                    return { ...result, quizId }
+                }
+            }
+            return result
+        }
+        case 'quiz_grade': {
+            const quizId = task.payload['quizId']
+            if (typeof quizId === 'number') {
+                const results = Array.isArray(result['results']) ? result['results'] : []
+                const score = typeof result['score'] === 'number' ? result['score'] : 0
+                await callRpcObject('cb_quiz_set_result', {
+                    p_family_id: task.familyId,
+                    p_quiz_id: quizId,
+                    p_results: results,
+                    p_score: score,
+                })
+            }
+            return result
+        }
+        case 'library_hint':
+        case 'library_paper':
+            return result
+    }
+}
+
+/** AI 长任务 worker：最小间隔 1 分钟，每轮领取并处理一个任务 */
+export const aiTaskWorker: ScheduledTask = {
+    name: 'aiTaskWorker',
+    intervalMs: 60_000,
+    run: async (): Promise<void> => {
+        const claimData = await callRpcObject('cb_ai_task_claim', {
+            p_lease_until: new Date(Date.now() + LEASE_MS).toISOString(),
+        })
+        const task = readClaim(claimData)
+        if (task === null) return
+        try {
+            const result = await generateTaskResult<Record<string, unknown>>(task.taskType, task.payload)
+            const finalResult = await persistResult(task, result)
+            await callRpcObject('cb_ai_task_succeed', { p_task_id: task.id, p_result: finalResult })
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'AI 任务处理失败'
+            const failData = await callRpcObject('cb_ai_task_fail', { p_task_id: task.id, p_error: message })
+            await refundIfNeeded(task, failData)
+        }
+    },
+}
+
+/** 终态失败时按 payload.creditCost 退点（预扣由入队服务写入；未预扣则空操作） */
+async function refundIfNeeded(task: ClaimedTask, failData: Record<string, unknown>): Promise<void> {
+    if (failData['status'] !== 'failed') return
+    const cost = task.payload['creditCost']
+    if (typeof cost !== 'number' || cost <= 0) return
+    await callRpcObject('cb_credit_apply', {
+        p_family_id: task.familyId,
+        p_balance_delta: cost,
+        p_frozen_delta: 0,
+        p_idempotency_key: `refund:${task.taskType}:${task.id}`,
+        p_direction: 'refund',
+        p_biz_type: 'ai_task_refund',
+        p_biz_id: String(task.id),
+        p_amount: cost,
+        p_price_list_version: '',
+        p_platform: '',
+        p_batch_id: null,
+    })
+}
