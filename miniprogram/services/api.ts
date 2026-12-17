@@ -8,6 +8,7 @@
 import { type ApiEnvelope, type ApiErrorCode } from '../shared/types/api'
 import { API_PREFIX, type RouteDomain } from '../shared/types/constants'
 import { isNonEmptyString } from '../shared/utils/format'
+import { getSession } from '../store/session'
 import { API_FUNCTION_NAME, API_TIMEOUT_MS } from '../utils/config'
 import { createRequestId } from '../utils/request-id'
 
@@ -106,10 +107,18 @@ async function invokeCloudFunction(event: ApiRequestEvent, requestId: string): P
 /** 调用业务 api 云函数：返回包络中的 data，业务失败或传输失败抛 ApiClientError */
 export async function callApi<TData = unknown>(domain: RouteDomain, action: string, payload?: unknown): Promise<TData> {
     const requestId = createRequestId()
+    const accessToken = getSession().accessToken
+    const headers: Record<string, string> = {
+        'content-type': 'application/json',
+        'x-request-id': requestId,
+    }
+    if (accessToken !== null) {
+        headers['authorization'] = `Bearer ${accessToken}`
+    }
     const event: ApiRequestEvent = {
         httpMethod: 'POST',
         path: `${API_PREFIX}/${domain}/${action}`,
-        headers: { 'content-type': 'application/json', 'x-request-id': requestId },
+        headers,
         body: JSON.stringify(payload === undefined ? null : payload),
     }
     const result: unknown = await invokeCloudFunction(event, requestId)

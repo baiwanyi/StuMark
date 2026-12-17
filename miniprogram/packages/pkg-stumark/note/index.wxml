@@ -1,0 +1,35 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">学习心得</text>
+        <text class="page-subtitle">{{topic}} · 费曼四问</text>
+    </view>
+
+    <view class="card">
+        <text class="section-title">① 用自己的话概括</text>
+        <textarea class="textarea" placeholder="不要照抄，用你自己的理解" value="{{form.summary}}" bindinput="onSummaryInput" />
+        <text class="section-title">② 举一个例子</text>
+        <textarea class="textarea" placeholder="举一个能说明它的例子" value="{{form.example}}" bindinput="onExampleInput" />
+        <text class="section-title">③ 哪里卡壳了（可留空）</text>
+        <textarea class="textarea" placeholder="没想明白的地方" value="{{form.stuckPoint}}" bindinput="onStuckInput" />
+        <text class="section-title">④ 记忆钩子（选填）</text>
+        <input class="input" placeholder="一句话帮你记住" value="{{form.memoryHook}}" bindinput="onHookInput" />
+        <button class="btn btn-primary" loading="{{isSaving}}" bindtap="onSave">保存并评估</button>
+    </view>
+
+    <view wx:if="{{taskState.isPolling}}" class="card"><text class="text-secondary">{{taskState.message}}</text></view>
+    <view wx:elif="{{taskState.message}}" class="card"><text class="text-error">{{taskState.message}}</text></view>
+
+    <view wx:if="{{evaluation}}" class="section card">
+        <text class="section-title">AI 评估 · 完整度 {{completeness}}</text>
+        <text class="text-secondary">遗漏：{{evaluation.missing}}</text>
+        <text class="text-secondary">纠正：{{evaluation.corrections}}</text>
+        <text class="text-secondary">建议：{{evaluation.suggestions}}</text>
+    </view>
+
+    <view wx:if="{{canQuiz}}" class="section">
+        <button class="btn btn-primary" bindtap="onStartQuiz">开始智能测验</button>
+    </view>
+    <view wx:elif="{{noteId > 0}}" class="card">
+        <text class="text-secondary">心得完整度达到 80 后可解锁测验。</text>
+    </view>
+</view>

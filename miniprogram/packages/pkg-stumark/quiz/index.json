@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "智能测验",
+    "usingComponents": {
+        "countdown": "/components/countdown/index"
+    }
+}

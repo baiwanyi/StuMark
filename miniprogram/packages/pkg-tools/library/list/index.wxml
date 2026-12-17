@@ -1,0 +1,35 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">题库工具</text>
+        <text class="page-subtitle">浏览题库 · AI 思路与出卷</text>
+    </view>
+
+    <view wx:if="{{subjects.length > 1}}" class="card">
+        <picker mode="selector" range="{{subjects}}" value="{{subjectIndex}}" bindchange="onSubjectChange">
+            <view class="nav-row">
+                <text>学科筛选</text>
+                <text class="text-secondary">{{subjectIndex < 0 ? '全部' : subjects[subjectIndex]}}</text>
+            </view>
+        </picker>
+    </view>
+
+    <view wx:if="{{docs.length > 0}}" class="section">
+        <view
+            wx:for="{{docs}}"
+            wx:key="id"
+            class="card nav-row"
+            data-doc-id="{{item.id}}"
+            data-subject="{{item.subject}}"
+            bindtap="onOpenDoc"
+        >
+            <view>
+                <text>{{item.title}}</text>
+                <text class="text-secondary"> · v{{item.version}}</text>
+            </view>
+            <text class="text-tertiary">进入</text>
+        </view>
+    </view>
+    <view wx:elif="{{!isLoading}}" class="card">
+        <empty-state title="暂无题库" description="题库文档上架后可在浏览。" />
+    </view>
+</view>

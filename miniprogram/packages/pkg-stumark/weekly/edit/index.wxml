@@ -1,0 +1,40 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">成长周报</text>
+        <text class="page-subtitle">{{year}} 年第 {{weekNumber}} 周</text>
+    </view>
+
+    <view class="card">
+        <text class="section-title">本周收获</text>
+        <textarea class="textarea" placeholder="学到了什么" data-field="learned" value="{{form.learned}}" bindinput="onFieldInput" />
+        <text class="section-title">遇到的问题</text>
+        <textarea class="textarea" placeholder="遇到了哪些困难" data-field="problems" value="{{form.problems}}" bindinput="onFieldInput" />
+        <text class="section-title">薄弱知识点</text>
+        <textarea class="textarea" placeholder="需要加强的地方" data-field="weakPoints" value="{{form.weakPoints}}" bindinput="onFieldInput" />
+        <text class="section-title">成就感事项</text>
+        <textarea class="textarea" placeholder="值得肯定的进步" data-field="achievements" value="{{form.achievements}}" bindinput="onFieldInput" />
+        <text class="section-title">改进方法</text>
+        <textarea class="textarea" placeholder="下周如何改进" data-field="improvement" value="{{form.improvement}}" bindinput="onFieldInput" />
+    </view>
+
+    <view class="card">
+        <text class="section-title">SMART 目标 · 完整度 {{smartScore}}</text>
+        <input class="input" placeholder="具体 (S)" data-field="specific" value="{{form.specific}}" bindinput="onFieldInput" />
+        <input class="input" placeholder="可衡量 (M)" data-field="measurable" value="{{form.measurable}}" bindinput="onFieldInput" />
+        <input class="input" placeholder="可达成 (A)" data-field="achievable" value="{{form.achievable}}" bindinput="onFieldInput" />
+        <input class="input" placeholder="相关性 (R)" data-field="relevant" value="{{form.relevant}}" bindinput="onFieldInput" />
+        <input class="input" placeholder="时限 (T)" data-field="timeBound" value="{{form.timeBound}}" bindinput="onFieldInput" />
+        <button class="btn btn-primary" loading="{{isSaving}}" bindtap="onSave">保存并分析</button>
+    </view>
+
+    <view wx:if="{{taskState.isPolling}}" class="card"><text class="text-secondary">{{taskState.message}}</text></view>
+    <view wx:elif="{{taskState.message}}" class="card"><text class="text-error">{{taskState.message}}</text></view>
+
+    <view wx:if="{{analysis}}" class="section card">
+        <text class="section-title">AI 分析</text>
+        <text class="text-secondary">表扬鼓励：{{analysis.praise}}</text>
+        <text class="text-secondary">困难建议：{{analysis.difficulties}}</text>
+        <text class="text-secondary">目标建议：{{analysis.goalSuggestions}}</text>
+        <text class="text-secondary">综合评价：{{analysis.evaluation}}</text>
+    </view>
+</view>

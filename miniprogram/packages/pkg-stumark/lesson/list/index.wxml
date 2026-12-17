@@ -1,0 +1,39 @@
+<view class="page">
+    <view class="page-header row">
+        <view>
+            <text class="page-title">学习中心</text>
+            <text class="page-subtitle">预习 · 心得 · 测验</text>
+        </view>
+        <button class="btn btn-primary" bindtap="onToggleCreate">新建课程</button>
+    </view>
+
+    <view wx:if="{{showCreate}}" class="card">
+        <picker mode="selector" range="{{subjects}}" range-key="label" value="{{subjectIndex}}" bindchange="onSubjectChange">
+            <view class="nav-row">
+                <text>学科</text>
+                <text class="text-secondary">{{subjects[subjectIndex].label}}</text>
+            </view>
+        </picker>
+        <input class="input" placeholder="课程主题" value="{{newTopic}}" bindinput="onTopicInput" />
+        <button class="btn btn-primary" loading="{{isLoading}}" bindtap="onCreate">保存课程</button>
+    </view>
+
+    <view wx:if="{{errorMessage}}" class="card"><text class="text-error">{{errorMessage}}</text></view>
+
+    <view wx:if="{{lessons.length > 0}}" class="section">
+        <view wx:for="{{lessons}}" wx:key="id" class="card lesson-row" data-lesson-id="{{item.id}}" bindtap="onOpenLesson">
+            <view class="row">
+                <text class="section-title">{{item.topic}}</text>
+                <text class="text-tertiary">{{item.subject}}</text>
+            </view>
+            <view class="row score-row">
+                <text class="{{item.previewClass}}">预习 {{item.previewScore === null ? '-' : item.previewScore}}</text>
+                <text class="{{item.noteClass}}">心得 {{item.noteScore === null ? '-' : item.noteScore}}</text>
+                <text class="{{item.quizClass}}">测验 {{item.quizScore === null ? '-' : item.quizScore}}</text>
+            </view>
+        </view>
+    </view>
+    <view wx:elif="{{!isLoading}}" class="card">
+        <empty-state title="还没有课程" description="新建一门课程，开始预习与测验。" action-text="新建课程" bind:action="onToggleCreate" />
+    </view>
+</view>

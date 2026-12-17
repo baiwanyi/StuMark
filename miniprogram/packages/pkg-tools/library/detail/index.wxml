@@ -1,0 +1,31 @@
+<view class="page">
+    <view class="page-header row">
+        <view>
+            <text class="page-title">题库</text>
+            <text class="page-subtitle">{{subject || '全部学科'}} · 共 {{total}} 题</text>
+        </view>
+        <button class="btn" bindtap="onRequestPaper">AI 出卷</button>
+    </view>
+
+    <view wx:if="{{taskState.isPolling}}" class="card"><text class="text-secondary">{{taskState.message}}</text></view>
+    <view wx:elif="{{taskState.message}}" class="card"><text class="text-error">{{taskState.message}}</text></view>
+    <view wx:if="{{hintResult}}" class="card">
+        <text class="section-title">AI 思路</text>
+        <text wx:for="{{hintResult.hint}}" wx:key="*this" class="text-secondary">{{item}}</text>
+    </view>
+
+    <view class="section">
+        <view wx:for="{{items}}" wx:key="id" class="card">
+            <view class="row">
+                <text class="text-primary">{{item.title}}</text>
+                <text class="text-tertiary">{{item.difficulty}}</text>
+            </view>
+            <view class="row">
+                <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="text-secondary">{{tag}} </text>
+                <button class="btn" size="mini" data-item-id="{{item.id}}" bindtap="onRequestHint">AI 思路</button>
+            </view>
+        </view>
+    </view>
+
+    <button wx:if="{{offset + items.length < total}}" class="btn" loading="{{isLoading}}" bindtap="onLoadMore">加载更多</button>
+</view>

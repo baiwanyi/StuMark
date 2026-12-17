@@ -1,0 +1,48 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">智能测验</text>
+        <text class="page-subtitle">20 题 · 45 分钟 · 提交后 AI 批改</text>
+    </view>
+
+    <view wx:if="{{taskState.isPolling}}" class="card"><text class="text-secondary">{{taskState.message}}</text></view>
+    <view wx:elif="{{taskState.message}}" class="card"><text class="text-error">{{taskState.message}}</text></view>
+
+    <block wx:if="{{questions.length > 0}}">
+        <view class="card">
+            <text class="text-secondary">剩余时间</text>
+            <countdown end-at="{{deadlineAt}}" />
+        </view>
+
+        <view wx:for="{{questions}}" wx:key="id" class="card">
+            <text class="section-title">第 {{index + 1}} 题 · {{item.type}}</text>
+            <text class="text-primary">{{item.stem}}</text>
+            <textarea
+                wx:if="{{item.type === 'short'}}"
+                class="textarea"
+                placeholder="简答作答"
+                data-qid="{{item.id}}"
+                value="{{item.answer}}"
+                bindinput="onAnswerInput"
+            />
+            <input
+                wx:else
+                class="input"
+                placeholder="输入选项（如 A 或 A,B）"
+                data-qid="{{item.id}}"
+                value="{{item.answer}}"
+                bindinput="onAnswerInput"
+            />
+        </view>
+
+        <view wx:if="{{!isSubmitted}}" class="section">
+            <button class="btn btn-primary" bindtap="onSubmit">提交测验</button>
+        </view>
+        <view wx:else class="card">
+            <text class="text-secondary">已提交，AI 批改完成后重新进入可查看得分。</text>
+        </view>
+    </block>
+
+    <view wx:if="{{score !== null}}" class="card">
+        <text class="page-title">得分 {{score}}</text>
+    </view>
+</view>

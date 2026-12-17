@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "题库工具",
+    "usingComponents": {
+        "empty-state": "/components/empty-state/index"
+    }
+}

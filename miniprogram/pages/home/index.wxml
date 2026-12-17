@@ -28,6 +28,18 @@
     </view>
     <view class="section card">
         <text class="section-title">快捷入口</text>
+        <view class="nav-row" bindtap="onOpenLearning">
+            <text>学习中心</text>
+            <text class="text-tertiary">进入</text>
+        </view>
+        <view class="nav-row" bindtap="onOpenWeekly">
+            <text>成长周报</text>
+            <text class="text-tertiary">进入</text>
+        </view>
+        <view class="nav-row" bindtap="onOpenLibrary">
+            <text>题库工具</text>
+            <text class="text-tertiary">进入</text>
+        </view>
         <view class="nav-row" bindtap="onOpenTasks">
             <text>作业列表</text>
             <text class="text-tertiary">查看</text>
@@ -41,5 +53,5 @@
             <text class="text-tertiary">进入</text>
         </view>
     </view>
-    <view class="placeholder-band">首页聚合数据接口将在 S1 接入，当前展示框架占位数据。</view>
+    <view class="placeholder-band">首页聚合数据接口将在后续接入，当前展示框架占位数据。</view>
 </view>

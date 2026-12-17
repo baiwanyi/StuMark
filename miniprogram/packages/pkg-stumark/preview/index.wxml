@@ -1,0 +1,27 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">课前预习</text>
+        <text class="page-subtitle">填写导学，AI 帮你分析完整度</text>
+    </view>
+
+    <view class="card">
+        <text class="section-title">导学内容</text>
+        <textarea class="textarea" placeholder="本课要学习什么？" value="{{form.content}}" bindinput="onContentInput" />
+        <textarea class="textarea" placeholder="已有的相关知识" value="{{form.existingKnowledge}}" bindinput="onKnowledgeInput" />
+        <textarea class="textarea" placeholder="你的思考题" value="{{form.questions}}" bindinput="onQuestionsInput" />
+        <button class="btn btn-primary" loading="{{isSaving}}" bindtap="onSave">保存并分析</button>
+    </view>
+
+    <view wx:if="{{taskState.isPolling}}" class="card">
+        <text class="text-secondary">{{taskState.message}}</text>
+    </view>
+    <view wx:elif="{{taskState.message}}" class="card">
+        <text class="text-error">{{taskState.message}}</text>
+    </view>
+
+    <view wx:if="{{analysis}}" class="section card">
+        <text class="section-title">AI 分析 · 完整度 {{analysis.completeness}}</text>
+        <text class="text-secondary">亮点：{{analysis.highlights}}</text>
+        <text class="text-secondary">建议：{{analysis.suggestions}}</text>
+    </view>
+</view>

@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "成长周报",
+    "usingComponents": {
+        "empty-state": "/components/empty-state/index"
+    }
+}

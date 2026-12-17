@@ -1,8 +1,10 @@
 /**
- * 启动引导页：首次进入时创建家庭并勾选协议，后端接口在 S1 接入。
- * 复用约定：表单校验复用同步生成的 shared/utils/format；页面只负责收集与校验输入。
- * 关键约束：必须填写家庭名称、昵称并勾选协议后才允许提交；不在此保存本地会话。
+ * 启动引导页：填写昵称并勾选协议后调用 bootstrap 完成家庭创建或幂等登录。
+ * 复用约定：表单校验复用 shared/utils/format，登录经 services/auth 写入会话；页面只收集与校验输入。
+ * 关键约束：必须填写昵称并勾选协议才允许提交；家庭名由服务端以昵称初始化；令牌只在登录成功后由服务层写入内存会话。
  */
+import { ApiClientError } from '../../services/api'
+import { bootstrap } from '../../services/auth'
 import { isNonEmptyString } from '../../shared/utils/format'
 
 interface InputChangeEvent {
@@ -33,7 +35,7 @@ Page({
     onConsentChange(event: ConsentChangeEvent): void {
         this.setData({ isConsented: event.detail.value.includes('agreed') })
     },
-    onSubmit(): void {
+    async onSubmit(): Promise<void> {
         if (!isNonEmptyString(this.data.familyName)) {
             wx.showToast({ title: '请填写家庭名称', icon: 'none' })
             return
@@ -47,7 +49,14 @@ Page({
             return
         }
         this.setData({ isSubmitting: true })
-        wx.showToast({ title: '创建家庭接口将在 S1 接入', icon: 'none' })
-        this.setData({ isSubmitting: false })
+        try {
+            await bootstrap({ nickname: this.data.nickname })
+            wx.reLaunch({ url: '/pages/home/index' })
+        } catch (error) {
+            const message = error instanceof ApiClientError ? error.message : '登录失败，请稍后重试'
+            wx.showToast({ title: message, icon: 'none' })
+        } finally {
+            this.setData({ isSubmitting: false })
+        }
     },
 })

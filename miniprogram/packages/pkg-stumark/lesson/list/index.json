@@ -1,0 +1,6 @@
+{
+    "navigationBarTitleText": "学习中心",
+    "usingComponents": {
+        "empty-state": "/components/empty-state/index"
+    }
+}

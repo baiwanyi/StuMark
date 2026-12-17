@@ -25,12 +25,32 @@
         {
             "root": "packages/pkg-share",
             "pages": ["share/card/index"]
+        },
+        {
+            "root": "packages/pkg-stumark",
+            "pages": [
+                "lesson/list/index",
+                "lesson/detail/index",
+                "preview/index",
+                "note/index",
+                "quiz/index",
+                "weekly/list/index",
+                "weekly/edit/index"
+            ]
+        },
+        {
+            "root": "packages/pkg-tools",
+            "pages": ["library/list/index", "library/detail/index"]
         }
     ],
     "preloadRule": {
         "pages/home/index": {
             "network": "all",
-            "packages": ["packages/pkg-admin"]
+            "packages": ["packages/pkg-admin", "packages/pkg-stumark"]
+        },
+        "pages/task/detail/index": {
+            "network": "all",
+            "packages": ["packages/pkg-stumark"]
         }
     },
     "window": {
