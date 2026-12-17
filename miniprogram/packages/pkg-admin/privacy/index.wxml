@@ -1,0 +1,44 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">{{title}}</text>
+        <text class="page-subtitle">查阅、导出、删除与同意管理</text>
+    </view>
+    <view wx:if="{{errorMessage}}" class="card">
+        <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
+    </view>
+    <block wx:else>
+        <view class="section card">
+            <text class="section-title">数据导出</text>
+            <text class="text-secondary">导出账号资料、孩子业务数据、对话消息与消费积分流水，复制到剪贴板。</text>
+            <t-button theme="primary" size="small" loading="{{busy}}" bind:click="onExport">导出并复制</t-button>
+        </view>
+        <view class="section card">
+            <text class="section-title">同意管理</text>
+            <view wx:for="{{consents}}" wx:key="id" class="consent-row">
+                <view class="consent-info">
+                    <text class="consent-title">{{item.label}}</text>
+                    <text class="text-secondary">{{item.stateText}} · {{item.createdText}} · {{item.policyVersion}}</text>
+                </view>
+                <t-button
+                    wx:if="{{item.action === 'grant'}}"
+                    size="small"
+                    variant="outline"
+                    data-consent-type="{{item.consentType}}"
+                    data-policy-version="{{item.policyVersion}}"
+                    bind:click="onWithdraw"
+                >撤回</t-button>
+            </view>
+            <empty-state wx:if="{{consents.length === 0 && !isLoading}}" title="暂无同意记录" description="首次登录时的授权将在此显示。" />
+        </view>
+        <view class="section card">
+            <text class="section-title">删除数据</text>
+            <text class="text-secondary">删除家庭名下全部业务数据，保留账号与家庭关系。</text>
+            <t-button theme="danger" variant="outline" size="small" bind:click="onDeleteData">删除数据</t-button>
+        </view>
+        <view wx:if="{{isOwner}}" class="section card">
+            <text class="section-title">注销账号</text>
+            <text class="text-secondary">删除家庭身份与全部数据，操作不可恢复。</text>
+            <t-button theme="danger" size="small" bind:click="onCloseAccount">注销账号</t-button>
+        </view>
+    </block>
+</view>

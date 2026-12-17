@@ -1,0 +1,7 @@
+{
+    "navigationBarTitleText": "协议与条款",
+    "usingComponents": {
+        "t-cell": "tdesign-miniprogram/cell/cell",
+        "empty-state": "../../../components/empty-state/index"
+    }
+}
