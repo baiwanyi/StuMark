@@ -1,6 +1,7 @@
 {
     "pages": [
         "pages/onboarding/index",
+        "pages/child-login/index",
         "pages/home/index",
         "pages/task/list/index",
         "pages/task/edit/index",
@@ -19,7 +20,10 @@
                 "orders/index",
                 "credits/index",
                 "ai-usage/index",
-                "audit/index"
+                "audit/index",
+                "privacy/index",
+                "help/index",
+                "agreement/index"
             ]
         },
         {

@@ -1,0 +1,27 @@
+.notice--error {
+    color: #b42318;
+    background: #fef3f2;
+}
+
+.login-btn {
+    margin-top: 24rpx;
+}
+
+.child-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18rpx 16rpx;
+    margin-bottom: 12rpx;
+    border: 1rpx solid var(--td-component-border, #e7e7e7);
+    border-radius: 8rpx;
+}
+
+.child-row--active {
+    border-color: var(--td-brand-color, #2d6cdf);
+    background: #f2f6ff;
+}
+
+.back-btn {
+    margin-top: 16rpx;
+}

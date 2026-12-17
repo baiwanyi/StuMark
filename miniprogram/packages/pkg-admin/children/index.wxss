@@ -1,0 +1,38 @@
+.family-code {
+    display: block;
+    margin: 12rpx 0;
+    font-size: 34rpx;
+    font-weight: 600;
+    letter-spacing: 2rpx;
+    color: var(--td-brand-color, #2d6cdf);
+}
+
+.row-actions {
+    display: flex;
+    gap: 12rpx;
+}
+
+.pin-mask {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 100;
+}
+
+.pin-dialog {
+    width: 80%;
+    padding: 32rpx;
+}
+
+.pin-input {
+    margin: 24rpx 0;
+    padding: 16rpx;
+    border: 1rpx solid var(--td-component-border, #e7e7e7);
+    border-radius: 8rpx;
+    font-size: 32rpx;
+    text-align: center;
+    letter-spacing: 8rpx;
+}

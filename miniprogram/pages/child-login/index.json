@@ -1,0 +1,7 @@
+{
+    "navigationBarTitleText": "孩子登录",
+    "usingComponents": {
+        "t-input": "tdesign-miniprogram/input/input",
+        "t-button": "tdesign-miniprogram/button/button"
+    }
+}

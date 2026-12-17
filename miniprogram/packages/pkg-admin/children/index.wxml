@@ -9,23 +9,42 @@
     <view wx:if="{{errorMessage}}" class="card">
         <empty-state title="加载失败" description="{{errorMessage}}" action-text="重试" bind:action="onRetry" />
     </view>
-    <view wx:else class="section card">
-        <view wx:for="{{rows}}" wx:key="id" class="child-row">
-            <view class="row">
-                <text class="child-name">{{item.name}}</text>
-                <text class="text-secondary">{{item.statusText}}</text>
-            </view>
-            <view class="row">
-                <text class="text-secondary">年级：{{item.grade || '未填写'}}</text>
-                <t-button
-                    theme="light"
-                    size="small"
-                    data-id="{{item.id}}"
-                    data-status="{{item.status}}"
-                    bind:tap="onToggleStatus"
-                >{{item.status === 'active' ? '停用' : '恢复'}}</t-button>
+    <block wx:else>
+        <view wx:if="{{familyCode}}" class="section card">
+            <text class="section-title">家庭码</text>
+            <text class="family-code">{{familyCode}}</text>
+            <text class="text-secondary">提供给孩子登录；请勿泄露给家庭以外的人。轮换后旧码立即失效。</text>
+            <view class="row-actions">
+                <t-button size="small" variant="outline" bind:click="onCopyFamilyCode">复制家庭码</t-button>
+                <t-button size="small" variant="outline" loading="{{isRotatingCode}}" bind:click="onRotateFamilyCode">轮换</t-button>
             </view>
         </view>
-        <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无孩子档案" description="添加或绑定孩子后，档案会展示在这里。" />
+        <view class="section card">
+            <view wx:for="{{rows}}" wx:key="id" class="child-row">
+                <view class="row">
+                    <text class="child-name">{{item.name}}</text>
+                    <text class="text-secondary">{{item.statusText}}</text>
+                </view>
+                <view class="row">
+                    <text class="text-secondary">年级：{{item.grade || '未填写'}}</text>
+                    <view class="row-actions">
+                        <t-button theme="light" size="small" data-id="{{item.id}}" data-name="{{item.name}}" bind:click="onOpenPin">设置 PIN</t-button>
+                        <t-button theme="light" size="small" data-id="{{item.id}}" data-status="{{item.status}}" bind:click="onToggleStatus">{{item.status === 'active' ? '停用' : '恢复'}}</t-button>
+                    </view>
+                </view>
+            </view>
+            <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无孩子档案" description="添加或绑定孩子后，档案会展示在这里。" />
+        </view>
+    </block>
+    <view wx:if="{{pinChildId > 0}}" class="pin-mask" bindtap="onClosePin">
+        <view class="pin-dialog card" catchtap="">
+            <text class="section-title">为 {{pinChildName}} 设置 PIN</text>
+            <text class="text-secondary">6 位数字，重置后孩子旧登录态失效。</text>
+            <input class="pin-input" type="number" password maxlength="6" placeholder="6 位数字 PIN" value="{{pinValue}}" bindinput="onPinInput" />
+            <view class="row-actions">
+                <t-button size="small" variant="outline" bind:click="onClosePin">取消</t-button>
+                <t-button theme="primary" size="small" loading="{{isSavingPin}}" bind:click="onSavePin">保存</t-button>
+            </view>
+        </view>
     </view>
 </view>

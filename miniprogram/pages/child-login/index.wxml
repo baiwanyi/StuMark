@@ -1,0 +1,28 @@
+<view class="page">
+    <view class="page-header">
+        <text class="page-title">{{title}}</text>
+        <text class="page-subtitle">输入家庭码，选择孩子并输入 PIN</text>
+    </view>
+    <view wx:if="{{errorMessage}}" class="section notice notice--error">{{errorMessage}}</view>
+    <block wx:if="{{step === 'code'}}">
+        <view class="section card">
+            <t-input label="家庭码" placeholder="请输入家长提供的家庭码" value="{{familyCode}}" bind:change="onFamilyCodeChange" />
+            <t-button class="login-btn" theme="primary" block loading="{{isSubmitting}}" bind:tap="onResolveCode">下一步</t-button>
+        </view>
+        <view class="placeholder-band">家庭码可向家长获取；如已更新请索取最新家庭码。</view>
+    </block>
+    <block wx:else>
+        <view class="section card">
+            <text class="section-title">选择孩子</text>
+            <view wx:for="{{children}}" wx:key="childProfileId" class="child-row {{selectedChildId === item.childProfileId ? 'child-row--active' : ''}}" data-child-id="{{item.childProfileId}}" bindtap="onSelectChild">
+                <text>{{item.nickname}}</text>
+                <text wx:if="{{item.grade}}" class="text-secondary">{{item.grade}}</text>
+            </view>
+        </view>
+        <view class="section card">
+            <t-input label="PIN" type="number" password placeholder="6 位数字 PIN" value="{{pin}}" bind:change="onPinChange" />
+            <t-button class="login-btn" theme="primary" block loading="{{isSubmitting}}" bind:tap="onLogin">登录</t-button>
+        </view>
+        <t-button class="back-btn" variant="text" block bind:tap="onBack">返回输入家庭码</t-button>
+    </block>
+</view>

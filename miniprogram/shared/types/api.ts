@@ -15,6 +15,8 @@ export const API_ERROR_CODES = [
     'METHOD_NOT_ALLOWED',
     'FORBIDDEN',
     'VALIDATION_FAILED',
+    'PIN_LOCKED',
+    'RATE_LIMITED',
     'INTERNAL_ERROR',
 ] as const
 

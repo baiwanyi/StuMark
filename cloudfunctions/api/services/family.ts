@@ -1,5 +1,5 @@
 /**
- * family 域服务：微信登录引导（bootstrap）、身份二次校验、孩子列表与添加。
+ * family 域服务：微信登录引导（bootstrap）、身份二次校验、孩子列表/添加/停启、家庭码读取与轮换、孩子 PIN 设置。
  * 复用约定：身份读写走 RPC（cb_identity_* / cb_child_*），令牌签发与 OPENID 读取走 lib/auth，
  * 随机家庭码用框架 randomHex，租户范围由 lib/scope 断言。
  * 关键约束：OPENID 只从云函数上下文读取，绝不信任客户端自报身份；令牌版本与账户状态实时查库校验；
@@ -10,14 +10,24 @@ import { randomHex } from 'cloudbaseone/runtime/middleware'
 import { issueAccessToken, readOpenId } from '../lib/auth'
 import { ApiError } from '../lib/errors'
 import { assertPermission } from '../lib/permission'
+import { hashPin, isValidPin } from '../lib/pin'
 import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
 import { type IdentityScope } from '../lib/scope'
+
+/** 四份协议同意标志 */
+export interface ConsentFlags {
+    readonly privacyPolicy: boolean
+    readonly childrenRules: boolean
+    readonly creditTerms: boolean
+    readonly membershipAgreement: boolean
+}
 
 /** bootstrap 入参 */
 export interface BootstrapInput {
     readonly nickname: string
     readonly avatarUrl: string
     readonly privacyVersion: string
+    readonly consents: ConsentFlags
 }
 
 /** bootstrap 返回：令牌与身份概要 */
@@ -110,6 +120,12 @@ export async function bootstrap(input: BootstrapInput, runtimeContext: unknown):
         p_nickname: input.nickname,
         p_privacy_version: input.privacyVersion,
         p_family_code: randomHex(16),
+        p_consents: {
+            privacy_policy: input.consents.privacyPolicy,
+            children_rules: input.consents.childrenRules,
+            credit_terms: input.consents.creditTerms,
+            membership_agreement: input.consents.membershipAgreement,
+        },
     })
     const identity = readResolvedIdentity(registered)
     if (identity === null) {
@@ -162,4 +178,52 @@ export async function addChild(
         p_child_id: input.childId,
     })
     return { childId: readInt(data['childId']) ?? input.childId }
+}
+
+/** 读取当前家庭码：家长专属，供复制给孩子端登录 */
+export async function getFamilyCode(identity: IdentityScope): Promise<{ readonly found: boolean; readonly code: string }> {
+    await assertIdentityCurrent(identity)
+    assertPermission(identity.role, 'family:manage' as PermissionKey)
+    const data = await callRpcObject('cb_family_code_get', { p_family_id: identity.familyId })
+    return {
+        found: readBool(data['found']),
+        code: typeof data['code'] === 'string' ? data['code'] : '',
+    }
+}
+
+/** 为孩子设置或重置 6 位 PIN：家长专属，哈希在服务端生成，重置会递增令牌版本使旧令牌失效 */
+export async function setChildPin(
+    identity: IdentityScope,
+    input: { readonly childId: number; readonly nickname: string; readonly pin: unknown },
+): Promise<{ readonly ok: boolean; readonly memberId: number | null }> {
+    await assertIdentityCurrent(identity)
+    assertPermission(identity.role, 'family:manage' as PermissionKey)
+    if (!Number.isSafeInteger(input.childId) || input.childId <= 0 || !isValidPin(input.pin)) {
+        throw new ApiError('VALIDATION_FAILED', 'PIN 必须为 6 位数字且孩子信息有效')
+    }
+    const data = await callRpcObject('cb_child_pin_set', {
+        p_family_id: identity.familyId,
+        p_child_profile_id: input.childId,
+        p_nickname: input.nickname,
+        p_pin_hash: hashPin(input.pin),
+    })
+    return {
+        ok: readBool(data['ok']),
+        memberId: readInt(data['memberId']),
+    }
+}
+
+/** 轮换家庭码：家长专属，新码由服务端生成，旧码立即失效且孩子端需凭新码重新登录 */
+export async function rotateFamilyCode(identity: IdentityScope): Promise<{ readonly found: boolean; readonly code: string }> {
+    await assertIdentityCurrent(identity)
+    assertPermission(identity.role, 'family:manage' as PermissionKey)
+    const data = await callRpcObject('cb_family_code_rotate', {
+        p_family_id: identity.familyId,
+        p_member_id: identity.memberId,
+        p_new_code: randomHex(16),
+    })
+    return {
+        found: readBool(data['found']),
+        code: typeof data['code'] === 'string' ? data['code'] : '',
+    }
 }

@@ -18,6 +18,8 @@ const ERROR_STATUS: Readonly<Record<ApiErrorCode, { readonly status: number; rea
     METHOD_NOT_ALLOWED: { status: 405, errcode: 40501 },
     FORBIDDEN: { status: 403, errcode: 40301 },
     VALIDATION_FAILED: { status: 400, errcode: 40001 },
+    PIN_LOCKED: { status: 423, errcode: 42301 },
+    RATE_LIMITED: { status: 429, errcode: 42901 },
     INTERNAL_ERROR: { status: 500, errcode: 50001 },
 }
 

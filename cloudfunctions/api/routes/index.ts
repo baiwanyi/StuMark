@@ -9,22 +9,26 @@ import { billingRoutes } from './billing'
 import { exchangeRoutes } from './exchange'
 import { familyRoutes } from './family'
 import { libraryRoutes } from './library'
+import { pinAuthRoutes } from './pin-auth'
 import { pointRoutes } from './point'
+import { privacyRoutes } from './privacy'
 import { quotaRoutes } from './quota'
 import { stumarkRoutes } from './stumark'
 import { taskRoutes } from './task'
 import { weeklyRoutes } from './weekly'
 import { type ApiPayload, type ApiScope } from '../lib/response'
 
-/** 全部业务路由：MVP 域 + S4 商业化/家长中心 + P1 学习中心/周报/题库 */
+/** 全部业务路由：MVP 域 + S4 商业化/家长中心/隐私行权 + P1 学习中心/周报/题库 */
 export const apiRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     ...familyRoutes,
+    ...pinAuthRoutes,
     ...pointRoutes,
     ...exchangeRoutes,
     ...quotaRoutes,
     ...taskRoutes,
     ...billingRoutes,
     ...adminRoutes,
+    ...privacyRoutes,
     ...stumarkRoutes,
     ...weeklyRoutes,
     ...libraryRoutes,

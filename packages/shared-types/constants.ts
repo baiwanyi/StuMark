@@ -9,6 +9,7 @@ export const API_PREFIX = '/api'
 
 /** 路由域白名单：小程序 domain 与云函数 /api/<domain> 一一对应 */
 export const ROUTE_DOMAINS = [
+    'auth',
     'family',
     'task',
     'point',
