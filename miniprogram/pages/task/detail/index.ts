@@ -8,6 +8,7 @@
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
 import { getSelectedChildId } from '../../../services/child-scope'
+import { confirmAiCost } from '../../../services/cost-confirm'
 import {
     getTask, listTaskMessages, requestChat, requestGrade, requestName, submitTask, type TaskDetail,
 } from '../../../services/task'
@@ -124,6 +125,7 @@ Page({
         }
     },
     async onGrade(): Promise<void> {
+        if (!await confirmAiCost('ai_score', '作业评分')) return
         this.setData({ isGrading: true })
         try {
             const task = await requestGrade(this.data.taskId, createRequestId())
@@ -146,6 +148,7 @@ Page({
             wx.showToast({ title: '请先填写作业内容', icon: 'none' })
             return
         }
+        if (!await confirmAiCost('ai_name', '作业起名')) return
         this.setData({ isNaming: true })
         try {
             const task = await requestName(this.data.taskId, source, createRequestId())
@@ -168,6 +171,7 @@ Page({
             wx.showToast({ title: '请输入对话内容', icon: 'none' })
             return
         }
+        if (!await confirmAiCost('ai_chat', '作业对话')) return
         this.setData({ isChatting: true, chatInput: '' })
         try {
             const task = await requestChat(this.data.taskId, text, createRequestId())

@@ -92,6 +92,11 @@ Page({
                 this.data.lessonId, this.data.subject, this.data.topic,
                 form, this.data.evaluation, this.data.completeness,
             )
+            if (!await confirmAiCost('note_evaluate', '心得评估')) {
+                this.setData({ noteId: saved.noteId, isSaving: false })
+                wx.showToast({ title: '心得已保存，未执行 AI 评估', icon: 'none' })
+                return
+            }
             const task = await requestNoteEvaluation(saved.noteId, createRequestId())
             this.setData({ noteId: saved.noteId, isSaving: false })
             if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {

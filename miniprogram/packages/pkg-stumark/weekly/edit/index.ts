@@ -5,6 +5,7 @@
  */
 import { waitForBootstrapped } from '../../../../app'
 import { startPolling, stopPolling } from '../../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../../services/cost-confirm'
 import {
     analyzeWeekly, chatWeekly, getWeekly, listWeeklyMessages, saveWeekly,
 } from '../../../../services/learning'
@@ -149,6 +150,10 @@ Page({
         try {
             const saved = await saveWeekly(this.data.year, this.data.weekNumber, form, createRequestId())
             this.setData({ reportId: saved.reportId, isSaving: false })
+            if (!await confirmAiCost('weekly_analyze', '周报分析')) {
+                wx.showToast({ title: '周报已保存，未执行 AI 分析', icon: 'none' })
+                return
+            }
             const task = await analyzeWeekly(saved.reportId, createRequestId())
             if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
                 wx.showToast({ title: `本次分析消耗 ${task.creditCost} 点`, icon: 'none' })
@@ -172,6 +177,7 @@ Page({
         const reportId = this.data.reportId
         const content = this.data.chatInput.trim()
         if (reportId <= 0 || content.length === 0 || this.data.isChatting) return
+        if (!await confirmAiCost('weekly_chat', '周报对话')) return
         this.setData({ chatInput: '', isChatting: true })
         try {
             const task = await chatWeekly(reportId, content, createRequestId())

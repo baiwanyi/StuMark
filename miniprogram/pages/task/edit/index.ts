@@ -5,6 +5,7 @@
  * 页面不直接调用云函数，onUnload 停止轮询。
  */
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../services/cost-confirm'
 import { createTask, requestQuestion } from '../../../services/task'
 import { isNonEmptyString } from '../../../shared/utils/format'
 import { createRequestId } from '../../../utils/request-id'
@@ -58,6 +59,7 @@ Page({
         this.setData({ typeIndex: Number(event.detail.value) || 0 })
     },
     async onGenerateQuestion(): Promise<void> {
+        if (!await confirmAiCost('ai_question', '作业出题')) return
         this.setData({ isGenerating: true })
         try {
             const type = TASK_TYPES[this.data.typeIndex]?.value ?? 'composition'
