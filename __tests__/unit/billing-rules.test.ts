@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest'
 import {
     buildCallbackCanonical, buildOrderIdempotencyKey, nextOrderStatus, verifyCallbackSign,
 } from '../../cloudfunctions/api/lib/order'
+import {
+    buildOutTradeNo, buildPaySig, buildSignDataString, buildUserSignature, type PaySignData,
+} from '../../cloudfunctions/api/lib/payment'
 
 describe('订单状态机', () => {
     it('合法流转返回目标状态', () => {
@@ -58,5 +61,31 @@ describe('回调验签', () => {
 describe('订单幂等键', () => {
     it('由家庭、业务标识与请求标识组合', () => {
         expect(buildOrderIdempotencyKey(7, 'plan-pro', 'req-1')).toBe('order:7:plan-pro:req-1')
+    })
+})
+
+describe('虚拟支付下单签名', () => {
+    const signData: PaySignData = {
+        offerId: 'offer-1', buyQuantity: 1, env: 0, currencyType: 'CNY',
+        productId: 'plan-pro', goodsPrice: 1000, outTradeNo: 'SM123abc', attach: '7',
+    }
+
+    it('signData 按平台契约顺序构造', () => {
+        const str = buildSignDataString(signData)
+        expect(str).toBe('{"offerId":"offer-1","buyQuantity":1,"env":0,"currencyType":"CNY","productId":"plan-pro","goodsPrice":1000,"outTradeNo":"SM123abc","attach":"7"}')
+    })
+
+    it('paySig 与用户签名由不同密钥产生且可重现', () => {
+        expect(buildPaySig(signData, 'app-key')).toBe(buildPaySig(signData, 'app-key'))
+        expect(buildPaySig(signData, 'app-key')).not.toBe(buildPaySig(signData, 'other-key'))
+        expect(buildUserSignature(signData, 'session-key')).toBe(buildUserSignature(signData, 'session-key'))
+        expect(buildPaySig(signData, 'same-key')).not.toBe(buildUserSignature(signData, 'same-key'))
+    })
+
+    it('订单号 8-32 位且含前缀', () => {
+        const no = buildOutTradeNo('SM', 1700000000000, 'a1b2c3')
+        expect(no.length).toBeGreaterThanOrEqual(8)
+        expect(no.length).toBeLessThanOrEqual(32)
+        expect(no.startsWith('SM')).toBe(true)
     })
 })

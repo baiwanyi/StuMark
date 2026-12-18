@@ -22,6 +22,12 @@ export interface ApiConfig {
     readonly wxSecret: string
     /** JWT 有效期（秒） */
     readonly jwtTtlSeconds: number
+    /** 微信虚拟支付商品主体标识 */
+    readonly wxPayOfferId: string
+    /** 微信虚拟支付回调验签密钥（AppKey） */
+    readonly wxPayAppKey: string
+    /** 微信虚拟支付签约 AppId */
+    readonly wxPayAppId: string
 }
 
 /** 读取非空环境变量：缺失或空白返回 null */
@@ -61,6 +67,9 @@ export function getApiConfig(): ApiConfig {
             wxAppId: readEnv('WX_APPID') ?? '',
             wxSecret: readEnv('WX_APPSECRET') ?? '',
             jwtTtlSeconds: readPositiveInt('JWT_TTL_SECONDS', 1800),
+            wxPayOfferId: readEnv('WX_PAY_OFFER_ID') ?? '',
+            wxPayAppKey: readEnv('WX_PAY_SIGN_KEY') ?? '',
+            wxPayAppId: readEnv('WX_PAY_APPID') ?? '',
         }
     }
     return cachedConfig

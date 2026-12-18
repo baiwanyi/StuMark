@@ -1,7 +1,7 @@
 /**
- * 商业化查询服务：封装 billing 域的套餐、积分包、订单与订阅查询，供家长中心页面调用。
- * 复用约定：统一经 services/api 的 callApi，DTO 与后端 billing 服务白名单字段对齐。
- * 关键约束：本服务只读，不含下单/支付；页面不直接拼 API 路径；订单列表按家庭由服务端过滤。
+ * 商业化服务：封装 billing 域的套餐/积分包/订单/订阅查询与道具模式下单。
+ * 复用约定：统一经 services/api 的 callApi，DTO 与后端 billing 服务白名单字段对齐；下单所需 loginCode 由 wx.login 获取。
+ * 关键约束：页面不直接拼 API 路径；订单列表按家庭由服务端过滤；下单仅家长可用，支付结果以后端回调为准。
  */
 import { callApi } from './api'
 
@@ -68,4 +68,36 @@ export function listOrders(status = '', limit = 20, offset = 0): Promise<{
 /** 当前订阅 */
 export function getSubscription(): Promise<Subscription> {
     return callApi('billing', 'subscription', {})
+}
+
+/** 虚拟支付下单参数：透传给 wx.requestVirtualPayment */
+export interface VirtualPayData {
+    readonly signData: {
+        readonly offerId: string
+        readonly buyQuantity: number
+        readonly env: number
+        readonly currencyType: 'CNY'
+        readonly productId: string
+        readonly goodsPrice: number
+        readonly outTradeNo: string
+        readonly attach: string
+    }
+    readonly mode: 'short_series_goods'
+    readonly paySig: string
+    readonly signature: string
+}
+
+/** 道具模式下单：内部 wx.login 获取 code，返回虚拟支付参数 */
+export async function createOrder(
+    orderType: 'subscription' | 'topup',
+    skuCode: string,
+): Promise<{ readonly orderNo: string; readonly payData: VirtualPayData }> {
+    const loginResult = await wx.login()
+    if (!loginResult.code) throw new Error('微信登录失败，请重试')
+    return callApi('billing', 'order-create', { orderType, skuCode, loginCode: loginResult.code })
+}
+
+/** 订单状态查询：供前端轮询支付结果 */
+export function getOrder(orderNo: string): Promise<{ readonly found: boolean; readonly status: string; readonly creditAmount: number }> {
+    return callApi('billing', 'order-get', { orderNo })
 }

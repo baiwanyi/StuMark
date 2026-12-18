@@ -24,6 +24,7 @@
             <view wx:for="{{plans}}" wx:key="planCode" class="plan-row">
                 <text class="plan-title">{{item.title}} · {{item.creditPerPeriod}} 点/月</text>
                 <text wx:if="{{!isIos && item.priceFen > 0}}" class="text-secondary">¥{{item.priceText}}</text>
+                <button wx:if="{{!isIos && item.priceFen > 0}}" class="btn btn-primary" size="mini" loading="{{buyingSku === item.planCode}}" data-sku="{{item.planCode}}" bindtap="onBuyPlan">购买</button>
             </view>
         </view>
         <view class="section card">
@@ -31,8 +32,8 @@
             <view wx:for="{{packs}}" wx:key="skuCode" class="plan-row">
                 <text class="plan-title">{{item.title}} · {{item.creditAmount}} 点</text>
                 <text wx:if="{{!isIos}}" class="text-secondary">¥{{item.priceText}}</text>
+                <button wx:if="{{!isIos}}" class="btn btn-primary" size="mini" loading="{{buyingSku === item.skuCode}}" data-sku="{{item.skuCode}}" bindtap="onBuyPack">购买</button>
             </view>
         </view>
-        <view class="placeholder-band">购买入口将在支付能力开放后提供；iOS 端不展示价格与购买引导。</view>
     </block>
 </view>

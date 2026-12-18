@@ -14,6 +14,6 @@ export default defineFunctionConfig({
     runtime: 'Nodejs24.11',
     triggers: [{ type: 'http', path: '/api' }],
     envKeys: ['CLOUDBASE_ENV_ID', 'CLOUDBASE_REGION', 'CLOUDBASE_APIKEY', 'JWT_SECRET'],
-    optionalEnvKeys: ['WX_APPID', 'WX_APPSECRET', 'JWT_TTL_SECONDS'],
+    optionalEnvKeys: ['WX_APPID', 'WX_APPSECRET', 'JWT_TTL_SECONDS', 'WX_PAY_OFFER_ID', 'WX_PAY_SIGN_KEY', 'WX_PAY_APPID'],
     sync: 'optional',
 })
