@@ -1,13 +1,15 @@
 /**
  * stumark 域服务：学习中心课程、预习、费曼心得、测验的 CRUD 与 AI 任务入队。
  * 复用约定：类型与 @shared-types/stumark 对齐；预习/心得完整度门控与测验限时由服务端裁决；
- * AI 出题/批改/评估/预习分析均入队 ai_tasks 由 jobs worker 处理；令牌版本校验复用 family 服务。
- * 关键约束：测验 deadline_at 为唯一时间源（服务端计算）；心得评估≥80 才解锁测验；
+ * AI 出题/批改/评估/预习分析经 paid-ai-task 预扣入队由 worker 结算；令牌版本校验复用 family 服务。
+ * 关键约束：测验 deadline_at 为唯一时间源（服务端计算）；心得评估≥80 才解锁测验；提交后按 quizId 幂等入队批改；
  * 写操作目标孩子由 actAs 解析，课程列表读查询经 resolveVisibleChildId 校验可切换孩子且越界按 NOT_FOUND；
  * 返回 DTO 白名单收窄，不暴露数据库行。
  */
 
 import { assertIdentityCurrent } from './family'
+import { enqueuePaidAiTask, readPrice } from './paid-ai-task'
+import { getBalance } from './quota'
 import { ApiError } from '../lib/errors'
 import { callRpcObject, readBool, readInt, readObjectArray } from '../lib/rpc'
 import { type IdentityScope, resolveActiveChildId, resolveVisibleChildId } from '../lib/scope'
@@ -198,18 +200,21 @@ export async function requestPreviewAnalysis(
     identity: IdentityScope,
     lessonId: number,
     requestId: string,
-): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
     await assertIdentityCurrent(identity)
     validateLessonId(lessonId)
     const childId = resolveActiveChildId(identity)
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: identity.familyId,
-        p_child_id: childId,
-        p_task_type: 'preview_analyze',
-        p_payload: { lessonId, childId },
-        p_idempotency_key: `preview-analyze:${identity.familyId}:${lessonId}:${requestId}`,
+    const creditCost = await readPrice('preview_analyze', 10)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'preview_analyze',
+        actionCode: 'preview_analyze',
+        bizId: `${lessonId}:${requestId}`,
+        creditCost,
+        payload: { lessonId, childId, creditCost },
     })
-    return { taskId: readInt(data['taskId']) ?? 0, replayed: readBool(data['replayed']) }
+    return { ...enqueued, creditCost }
 }
 
 /** 请求心得 AI 评估：入队 note_evaluate 长任务 */
@@ -217,27 +222,30 @@ export async function requestNoteEvaluation(
     identity: IdentityScope,
     noteId: number,
     requestId: string,
-): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
     await assertIdentityCurrent(identity)
     if (!Number.isSafeInteger(noteId) || noteId <= 0) {
         throw new ApiError('VALIDATION_FAILED', '心得标识无效')
     }
     const childId = resolveActiveChildId(identity)
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: identity.familyId,
-        p_child_id: childId,
-        p_task_type: 'note_evaluate',
-        p_payload: { noteId, childId },
-        p_idempotency_key: `note-evaluate:${identity.familyId}:${noteId}:${requestId}`,
+    const creditCost = await readPrice('note_evaluate', 6)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'note_evaluate',
+        actionCode: 'note_evaluate',
+        bizId: `${noteId}:${requestId}`,
+        creditCost,
+        payload: { noteId, childId, creditCost },
     })
-    return { taskId: readInt(data['taskId']) ?? 0, replayed: readBool(data['replayed']) }
+    return { ...enqueued, creditCost }
 }
 
 /** 请求测验：校验心得完整度门槛后入队出题任务 */
 export async function requestQuiz(
     identity: IdentityScope,
     input: { readonly lessonId: number; readonly noteId: number; readonly requestId: string },
-): Promise<{ readonly taskId: number; readonly replayed: boolean }> {
+): Promise<{ readonly taskId: number; readonly replayed: boolean; readonly creditCost: number }> {
     await assertIdentityCurrent(identity)
     validateLessonId(input.lessonId)
     const note = await getNote(identity, input.noteId)
@@ -245,25 +253,33 @@ export async function requestQuiz(
         throw new ApiError('FORBIDDEN', '学习心得评估达到 80 分后才能开始测验')
     }
     const childId = resolveActiveChildId(identity)
-    const data = await callRpcObject('cb_ai_task_enqueue', {
-        p_family_id: identity.familyId,
-        p_child_id: childId,
-        p_task_type: 'quiz_generate',
-        p_payload: { lessonId: input.lessonId, noteId: input.noteId },
-        p_idempotency_key: `quiz-generate:${identity.familyId}:${input.noteId}:${input.requestId}`,
+    const creditCost = await readPrice('note_quiz', 10)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'quiz_generate',
+        actionCode: 'note_quiz',
+        bizId: `${input.noteId}:${input.requestId}`,
+        creditCost,
+        payload: { lessonId: input.lessonId, noteId: input.noteId, childId, creditCost },
     })
-    return { taskId: readInt(data['taskId']) ?? 0, replayed: readBool(data['replayed']) }
+    return { ...enqueued, creditCost }
 }
 
-/** 提交测验：服务端以当前时间判定是否超时 */
+/** 提交测验：服务端以当前时间判定是否超时，接受后入队 AI 批改 */
 export async function submitQuiz(
     identity: IdentityScope,
     quizId: number,
     answers: unknown,
-): Promise<{ readonly accepted: boolean; readonly timedOut: boolean }> {
+): Promise<{ readonly accepted: boolean; readonly timedOut: boolean; readonly taskId: number; readonly creditCost: number }> {
     await assertIdentityCurrent(identity)
     if (!Number.isSafeInteger(quizId) || quizId <= 0 || !Array.isArray(answers)) {
         throw new ApiError('VALIDATION_FAILED', '测验提交内容无效')
+    }
+    const creditCost = await readPrice('quiz_grade', 50)
+    const balance = await getBalance(identity)
+    if (balance.balance < creditCost) {
+        throw new ApiError('QUOTA_EXCEEDED', 'AI 点数不足，请先补充点数')
     }
     const data = await callRpcObject('cb_quiz_submit', {
         p_family_id: identity.familyId,
@@ -271,29 +287,48 @@ export async function submitQuiz(
         p_answers: answers,
         p_now: Date.now(),
     })
-    return {
-        accepted: readBool(data['accepted']),
-        timedOut: readBool(data['timedOut']),
-    }
+    const isAccepted = readBool(data['accepted'])
+    const isTimedOut = readBool(data['timedOut'])
+    if (!isAccepted) return { accepted: isAccepted, timedOut: isTimedOut, taskId: 0, creditCost }
+    const quiz = await getQuiz(identity, quizId)
+    const note = quiz.found && typeof quiz.noteId === 'number'
+        ? await getNote(identity, quiz.noteId)
+        : null
+    const reference = note?.found && typeof note.content === 'object' && note.content !== null
+        ? JSON.stringify(note.content)
+        : ''
+    const childId = resolveActiveChildId(identity)
+    const enqueued = await enqueuePaidAiTask({
+        identity,
+        childId,
+        taskType: 'quiz_grade',
+        actionCode: 'quiz_grade',
+        bizId: String(quizId),
+        creditCost,
+        payload: { quizId, questions: quiz.questions ?? [], answers, content: reference, creditCost },
+    })
+    return { accepted: isAccepted, timedOut: isTimedOut, taskId: enqueued.taskId, creditCost }
 }
 
 /** 查询测验详情 */
 export async function getQuiz(
     identity: IdentityScope,
     quizId: number,
-): Promise<{ readonly found: boolean; readonly status: string; readonly questions: unknown; readonly score: number | null; readonly deadlineAt: number }> {
+): Promise<{ readonly found: boolean; readonly status: string; readonly noteId: number; readonly questions: unknown; readonly results: unknown; readonly score: number | null; readonly deadlineAt: number }> {
     await assertIdentityCurrent(identity)
     if (!Number.isSafeInteger(quizId) || quizId <= 0) {
         throw new ApiError('VALIDATION_FAILED', '测验标识无效')
     }
     const data = await callRpcObject('cb_quiz_get', { p_family_id: identity.familyId, p_quiz_id: quizId })
     if (!readBool(data['found'])) {
-        return { found: false, status: '', questions: null, score: null, deadlineAt: 0 }
+        return { found: false, status: '', noteId: 0, questions: null, results: null, score: null, deadlineAt: 0 }
     }
     return {
         found: true,
         status: typeof data['status'] === 'string' ? data['status'] : '',
+        noteId: readInt(data['noteId']) ?? 0,
         questions: data['questions'] ?? null,
+        results: data['results'] ?? null,
         score: typeof data['score'] === 'number' ? data['score'] : null,
         deadlineAt: readInt(data['deadlineAt']) ?? 0,
     }

@@ -80,10 +80,19 @@ export interface QuizView {
     readonly noteId: number
     readonly status: QuizStatus
     readonly questions: readonly QuizQuestion[]
+    readonly results: readonly QuizResultItem[] | null
     readonly deadlineAt: number
     readonly submittedAt: number | null
     readonly score: number | null
     readonly createdAt: string
+}
+
+/** 单题批改结果 */
+export interface QuizResultItem {
+    readonly questionId: string
+    readonly correct: boolean
+    readonly earned: number
+    readonly comment: string
 }
 
 /** 单题作答 */

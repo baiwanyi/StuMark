@@ -32,17 +32,23 @@
                 value="{{item.answer}}"
                 bindinput="onAnswerInput"
             />
+            <text wx:if="{{item.resultText}}" class="result-line">{{item.resultText}}</text>
         </view>
 
         <view wx:if="{{!isSubmitted}}" class="section">
             <button class="btn btn-primary" bindtap="onSubmit">提交测验</button>
         </view>
-        <view wx:else class="card">
-            <text class="text-secondary">已提交，AI 批改完成后重新进入可查看得分。</text>
+        <view wx:elif="{{score === null}}" class="card">
+            <text class="text-secondary">已提交，AI 正在批改，请稍候…</text>
         </view>
     </block>
 
     <view wx:if="{{score !== null}}" class="card">
         <text class="page-title">得分 {{score}}</text>
+        <view wx:for="{{results}}" wx:key="questionId" class="result-row">
+            <text class="text-secondary">第 {{item.number}} 题</text>
+            <text class="{{item.correct ? 'result-correct' : 'result-wrong'}}">{{item.correct ? '正确' : '错误'}} +{{item.earned}}</text>
+            <text class="text-secondary">{{item.comment}}</text>
+        </view>
     </view>
 </view>

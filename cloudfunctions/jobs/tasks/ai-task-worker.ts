@@ -1,7 +1,7 @@
 /**
  * aiTaskWorker 任务：每分钟领取一个排队中的 AI 长任务，调用 AI 生成结构化结果并回写业务表。
  * 复用约定：领取/成功/失败经 cb_ai_task_* RPC（行锁 SKIP LOCKED + 租约），AI 调用走 lib/ai 的 cloudbaseone/ai；
- * 业务回写按 taskType 调对应 RPC（周报分析与对话、心得评估、测验出题）；失败由 fail RPC 计数重试≤2次并退点。
+ * 业务回写按 taskType 调对应 RPC（周报分析与对话、心得评估、测验出题与批改、题库思路缓存写回）；失败由 fail RPC 计数重试≤2次并退点。
  * 关键约束：单轮只领取一个任务，失败隔离不影响调度器其他任务；payload 缺 content 时按无内容处理；
  * 重复领取靠租约与状态机防重；任务产出只写白名单字段，不回显 AI 原始响应。
  */
@@ -166,6 +166,7 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
                     p_analysis: result,
                     p_completeness: typeof result['completeness'] === 'number' ? result['completeness'] : 0,
                 })
+                await settleCredit(task, taskCreditCost(task))
             }
             return result
         }
@@ -178,6 +179,7 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
                     p_evaluation: result,
                     p_completeness: typeof result['completeness'] === 'number' ? result['completeness'] : 0,
                 })
+                await settleCredit(task, taskCreditCost(task))
             }
             return result
         }
@@ -197,6 +199,7 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
                 })
                 const quizId = created['quizId']
                 if (typeof quizId === 'number') {
+                    await settleCredit(task, taskCreditCost(task))
                     return { ...result, quizId }
                 }
             }
@@ -206,18 +209,34 @@ async function persistResult(task: ClaimedTask, result: Record<string, unknown>)
             const quizId = task.payload['quizId']
             if (typeof quizId === 'number') {
                 const results = Array.isArray(result['results']) ? result['results'] : []
-                const score = typeof result['score'] === 'number' ? result['score'] : 0
+                const rawScore = result['score']
+                const score = typeof rawScore === 'number' && Number.isSafeInteger(rawScore) && rawScore >= 0
+                    ? rawScore
+                    : 0
                 await callRpcObject('cb_quiz_set_result', {
                     p_family_id: task.familyId,
                     p_quiz_id: quizId,
                     p_results: results,
                     p_score: score,
                 })
+                await settleCredit(task, taskCreditCost(task))
             }
             return result
         }
-        case 'library_hint':
+        case 'library_hint': {
+            const itemId = task.payload['itemId']
+            if (typeof itemId === 'number') {
+                await callRpcObject('cb_library_set_answer_hint', {
+                    p_family_id: task.familyId,
+                    p_item_id: itemId,
+                    p_hint: result,
+                })
+            }
+            await settleCredit(task, taskCreditCost(task))
+            return result
+        }
         case 'library_paper':
+            await settleCredit(task, taskCreditCost(task))
             return result
     }
 }
@@ -247,6 +266,12 @@ export const aiTaskWorker: ScheduledTask = {
 /** 从 RPC 结果读取布尔字段 */
 function readBoolField(data: Record<string, unknown>, key: string): boolean {
     return data[key] === true
+}
+
+/** 读取 payload 中入队时写入的预扣点数 */
+function taskCreditCost(task: ClaimedTask): number {
+    const cost = task.payload['creditCost']
+    return typeof cost === 'number' && Number.isSafeInteger(cost) && cost > 0 ? cost : 0
 }
 
 /** 读取 payload 中的预扣流水 ID：批次占用释放/回补的定位键 */

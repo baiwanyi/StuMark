@@ -1,10 +1,12 @@
 /**
- * 学习中心-智能测验页：等待出题任务、展示 20 题与倒计时、提交作答并回看批改结果。
- * 复用约定：出题经 requestQuiz 入队并复用 aiTaskPollingBehavior；题目/结果经 services/learning 读写；倒计时复用 countdown 组件。
- * 关键约束：45 分钟限时以服务端 deadlineAt 为准，本地倒计时仅展示；提交后不可重复提交；到点由服务端自动判定超时。
+ * 学习中心-智能测验页：等待出题任务、展示题目与倒计时、提交作答并轮询 AI 批改结果。
+ * 复用约定：出题与批改经 services/learning 入队并复用 aiTaskPollingBehavior；题目/结果经 services/learning 读写；倒计时复用 countdown 组件。
+ * 关键约束：45 分钟限时以服务端 deadlineAt 为准，本地倒计时仅展示；提交后不可重复提交；
+ * 批改由服务端入队 quiz_grade 并回写分数，页面提交后轮询该任务，完成后重新加载展示逐题结果。
  */
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../services/cost-confirm'
 import { getQuiz, requestQuiz, submitQuiz, type QuizAnswer } from '../../../services/learning'
 import { createRequestId } from '../../../utils/request-id'
 
@@ -18,10 +20,45 @@ interface QuizQuery {
 /** 展示用题目 */
 interface DisplayQuestion {
     readonly id: string
-    readonly stem: string
     readonly type: string
+    readonly stem: string
     readonly options: readonly string[]
     readonly answer: string
+    readonly resultText: string
+}
+
+/** 展示用逐题批改结果 */
+interface DisplayResult {
+    readonly questionId: string
+    readonly number: number
+    readonly correct: boolean
+    readonly earned: number
+    readonly comment: string
+}
+
+/** 从 AI 批改结果对象读取字符串字段 */
+function readString(source: Record<string, unknown>, key: string): string {
+    const value = source[key]
+    return typeof value === 'string' ? value : ''
+}
+
+/** 把批改结果数组收窄为展示行 */
+function toDisplayResults(value: unknown, questions: readonly DisplayQuestion[]): DisplayResult[] {
+    if (!Array.isArray(value)) return []
+    return value.filter((item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null && !Array.isArray(item),
+    ).map((item, index): DisplayResult => {
+        const questionId = readString(item, 'questionId')
+        const number = questions.findIndex((q) => q.id === questionId)
+        const earned = typeof item['earned'] === 'number' ? item['earned'] : 0
+        return {
+            questionId,
+            number: number >= 0 ? number + 1 : index + 1,
+            correct: item['correct'] === true,
+            earned,
+            comment: readString(item, 'comment'),
+        }
+    })
 }
 
 Page({
@@ -30,6 +67,7 @@ Page({
         lessonId: 0,
         noteId: 0,
         questions: [] as DisplayQuestion[],
+        results: [] as DisplayResult[],
         deadlineAt: 0,
         score: null as number | null,
         status: '',
@@ -55,6 +93,9 @@ Page({
         try {
             const task = await requestQuiz(this.data.lessonId, this.data.noteId, createRequestId())
             wx.hideLoading()
+            if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                wx.showToast({ title: `本次出题消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             this.pollQuizTask(task.taskId)
         } catch (error) {
             wx.hideLoading()
@@ -84,11 +125,29 @@ Page({
             const quiz = await getQuiz(quizId)
             if (!quiz.found) return
             const questions: DisplayQuestion[] = Array.isArray(quiz.questions)
-                ? (quiz.questions as DisplayQuestion[]).map((q) => ({ ...q, answer: '' }))
+                ? (quiz.questions as readonly Record<string, unknown>[]).map((q): DisplayQuestion => ({
+                    id: typeof q['id'] === 'string' ? q['id'] : '',
+                    type: typeof q['type'] === 'string' ? q['type'] : 'short',
+                    stem: typeof q['stem'] === 'string' ? q['stem'] : '',
+                    options: Array.isArray(q['options'])
+                        ? q['options'].filter((option): option is string => typeof option === 'string')
+                        : [],
+                    answer: '',
+                    resultText: '',
+                }))
                 : []
+            const results = toDisplayResults(quiz.results, questions)
+            const resultByQuestion = new Map(results.map((item): [string, DisplayResult] => [item.questionId, item]))
+            const decorated = questions.map((q): DisplayQuestion => {
+                const result = resultByQuestion.get(q.id)
+                return result === undefined
+                    ? q
+                    : { ...q, resultText: `${result.correct ? '正确' : '错误'} +${result.earned} · ${result.comment}` }
+            })
             this.setData({
                 quizId,
-                questions,
+                questions: decorated,
+                results,
                 deadlineAt: quiz.deadlineAt ?? 0,
                 score: quiz.score ?? null,
                 status: quiz.status ?? '',
@@ -105,6 +164,7 @@ Page({
     },
     async onSubmit(): Promise<void> {
         if (this.data.isSubmitted) return
+        if (!await confirmAiCost('quiz_grade', '测验批改')) return
         const answers: QuizAnswer[] = this.data.questions.map((q) => ({ questionId: q.id, answer: q.answer }))
         wx.showLoading({ title: '提交中' })
         try {
@@ -113,6 +173,14 @@ Page({
             this.setData({ isSubmitted: true, status: 'submitted' })
             if (result.timedOut) {
                 wx.showToast({ title: '已超时，自动提交', icon: 'none' })
+            } else if (result.creditCost !== undefined && result.creditCost > 0) {
+                wx.showToast({ title: `本次批改消耗 ${result.creditCost} 点`, icon: 'none' })
+            }
+            if (result.taskId > 0) {
+                startPolling(this, result.taskId, {
+                    setTaskState: (state): void => this.setData({ taskState: state }),
+                    onDone: (): void => void this.loadQuiz(this.data.quizId),
+                }, 'grade')
             }
         } catch (error) {
             wx.hideLoading()

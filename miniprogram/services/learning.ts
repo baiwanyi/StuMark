@@ -116,7 +116,7 @@ export function requestQuiz(lessonId: number, noteId: number, requestId: string)
 export function submitQuiz(
     quizId: number,
     answers: readonly QuizAnswer[],
-): Promise<{ readonly accepted: boolean; readonly timedOut: boolean }> {
+): Promise<{ readonly accepted: boolean; readonly timedOut: boolean; readonly taskId: number; readonly creditCost?: number }> {
     return callApi('stumark', 'quiz-submit', { quizId, answers })
 }
 

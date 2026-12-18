@@ -67,4 +67,29 @@ describe('作业 AI 任务提示词', () => {
     it('周报对话缺省历史不抛错', () => {
         expect(buildInstruction('weekly_chat', {})).toContain('reply')
     })
+
+    it('出题提示词要求 20 题与题型分值字段', () => {
+        const text = buildInstruction('quiz_generate', { content: '分数通分的心得' })
+        expect(text).toContain('20 道')
+        expect(text).toContain('score')
+        expect(text).toContain('分数通分的心得')
+    })
+
+    it('批改提示词携带心得依据、题目、作答并要求逐题结果', () => {
+        const text = buildInstruction('quiz_grade', {
+            content: '分数通分的心得原文',
+            questions: [{ id: 'q1', stem: '1/2 + 1/3', score: 5 }],
+            answers: [{ questionId: 'q1', answer: '5/6' }],
+        })
+        expect(text).toContain('分数通分的心得原文')
+        expect(text).toContain('1/2 + 1/3')
+        expect(text).toContain('5/6')
+        expect(text).toContain('results')
+        expect(text).toContain('score')
+        expect(text).toContain('JSON')
+    })
+
+    it('批改提示词缺省题目与作答不抛错', () => {
+        expect(buildInstruction('quiz_grade', {})).toContain('results')
+    })
 })

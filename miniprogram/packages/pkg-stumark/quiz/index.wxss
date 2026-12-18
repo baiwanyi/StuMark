@@ -1,0 +1,27 @@
+.result-line {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    color: var(--color-text-secondary);
+}
+
+.result-row {
+    display: flex;
+    flex-direction: column;
+    padding: 12rpx 0;
+    border-bottom: 1rpx solid var(--color-border);
+}
+
+.result-row:last-child {
+    border-bottom: 0;
+}
+
+.result-correct {
+    font-size: 28rpx;
+    color: var(--color-success, #18a058);
+}
+
+.result-wrong {
+    font-size: 28rpx;
+    color: var(--color-danger, #d03050);
+}

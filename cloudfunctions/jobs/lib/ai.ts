@@ -92,8 +92,12 @@ export function buildInstruction(taskType: AiTaskType, payload: Record<string, u
         }
         case 'quiz_generate':
             return `根据以下学习心得生成 20 道测验题（简答 10 道、单选与多选各至少 1 道，总分 100）。以 JSON 数组返回，每题含 id、type（single/multiple/short）、stem、options、score。学习心得：${content}`
-        case 'quiz_grade':
-            return `根据标准答案批改以下作答，返回每题得分与总分的 JSON。作答：${content}`
+        case 'quiz_grade': {
+            const questions = Array.isArray(payload['questions']) ? payload['questions'] : []
+            const answers = Array.isArray(payload['answers']) ? payload['answers'] : []
+            const reference = typeof payload['content'] === 'string' ? payload['content'] : ''
+            return `你是学习测验批改老师。请依据学习心得原文、每题题干、选项、分值与题型，逐题判断学生作答是否正确并给出得分（不得超过该题分值），最后汇总总分。仅输出合法 JSON：{"results":[{"questionId":"题号","correct":true或false,"earned":该题得分,"comment":"简短点评"}],"score":总分}。学习心得：${reference}。题目与分值：${JSON.stringify(questions)}。学生作答：${JSON.stringify(answers)}`
+        }
         case 'preview_analyze':
             return `分析以下预习导学的完整度与改进建议，返回含 completeness(0-100)、highlights、suggestions 的 JSON。导学：${content}`
         case 'note_evaluate':
