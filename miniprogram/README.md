@@ -15,10 +15,12 @@
 | 路径 | 说明 |
 | --- | --- |
 | `app.ts` / `app.json` / `app.wxss` | 应用入口、页面与分包注册、全局样式 |
-| `pages/` | 主包页面：onboarding、home、task/list、task/edit、task/detail、points、mine |
-| `packages/pkg-admin/` | 家长中心分包：children、bind-child、rules、membership、orders、credits、ai-usage、audit |
+| `pages/` | 主包页面：onboarding、child-login、home、task/list、task/edit、task/detail、points、mine |
+| `packages/pkg-admin/` | 家长中心分包：children、bind-child、rules、membership、orders、credits、ai-usage、audit、privacy、help、agreement |
 | `packages/pkg-share/` | 分享卡独立分包：share/card |
-| `components/` | 8 个业务组件：积分环、点数余额条、作业卡、积分项、倒计时、空态、分享卡容器、孩子切换器 |
+| `packages/pkg-stumark/` | 学习中心分包：lesson/list、lesson/detail、preview、note、quiz、weekly/list、weekly/edit |
+| `packages/pkg-tools/` | 题库分包：library/list、library/detail |
+| `components/` | 业务组件：积分环、点数余额条、作业卡、积分项、倒计时、空态、分享卡容器、孩子切换器 |
 | `behaviors/` | 分页、表单校验、请求态、权限可见性 4 个行为 |
 | `services/api.ts` | 唯一云函数调用出口：requestId、超时、包络解析与错误码映射 |
 | `store/session.ts` | 轻量会话 store（userId / role / familyId / currentChildId）与权限判断 `can` |
@@ -30,4 +32,4 @@
 - 共享类型与纯函数在 `miniprogram/shared/` 中以相对路径引用，目录由 `pnpm run miniprogram:sync` 从仓库根 `packages/shared-types`、`packages/shared-utils` 自动生成（不要手工修改）；修改共享源码后重新运行同步，或执行 `pnpm run miniprogram:sync:check` 检查漂移。微信开发者工具与 IDE H5 预览不会解析 tsconfig paths 别名，因此小程序内不使用 `@shared-types/*`、`@shared-utils/*` 别名。
 - 类型检查：`pnpm run typecheck:miniprogram`（根 `pnpm run typecheck` 不包含小程序）。
 - 视觉变量统一在 `styles/design-tokens.wxss` 定义，不在页面硬编码色值。
-- 当前页面多为 S2/S3/S4 之前的框架骨架：表单只做前端校验并提示后续接入，后端接口在对应阶段补齐。
+- 主包与分包页面均已接入 `services/*` 的真实云函数接口，含事件处理、加载态与错误态；少数能力（规则编辑写入、支付下单、扫码绑定）按规划受外部条件限制，页面已明确标注只读或不可用。
