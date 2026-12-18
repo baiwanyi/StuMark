@@ -2,13 +2,13 @@
  * admin 域路由：家长中心的审计、AI 用量、选项与孩子档案停启，均为 Bearer 鉴权的家长端点。
  * 复用约定：守卫复用 middleware/auth，服务委托 services/admin，响应经 lib/response 组装；
  * 字段逐项白名单读取，未知字段不透传。
- * 关键约束：所有端点在 handler 收窄参数后交给服务层做角色与归属校验；只读查询不写业务数据。
+ * 关键约束：所有端点在 handler 收窄参数后交给服务层做角色与归属校验；写入按家庭过滤并由 RPC 留痕。
  */
 import { type RouteDefinition } from 'cloudbaseone/runtime/core'
 import { type ApiPayload, type ApiScope, okResult, readBody, requireIdentity } from '../lib/response'
 import { createAuthGuards } from '../middleware/auth'
 import {
-    children, listAiUsage, listAudit, listOptions, setChildStatus,
+    children, listAiUsage, listAudit, listOptions, setChildStatus, updateOption,
 } from '../services/admin'
 
 /** 从请求体读取字符串 */
@@ -55,6 +55,23 @@ const optionsRoute: RouteDefinition<ApiScope, ApiPayload> = {
     },
 }
 
+/** 家庭选项写入 */
+const optionUpdateRoute: RouteDefinition<ApiScope, ApiPayload> = {
+    method: '*',
+    path: '/admin/option-update',
+    guards: createAuthGuards('admin/option-update', ['POST']),
+    handler: async (ctx): Promise<ReturnType<typeof okResult>> => {
+        const body = readBody(ctx)
+        const result = await updateOption(
+            requireIdentity(ctx.scope),
+            body['category'],
+            body['key'],
+            body['value'],
+        )
+        return okResult(ctx.scope, result)
+    },
+}
+
 /** 孩子档案列表 */
 const childrenRoute: RouteDefinition<ApiScope, ApiPayload> = {
     method: '*',
@@ -85,6 +102,7 @@ export const adminRoutes: readonly RouteDefinition<ApiScope, ApiPayload>[] = [
     auditRoute,
     usageRoute,
     optionsRoute,
+    optionUpdateRoute,
     childrenRoute,
     childStatusRoute,
 ]

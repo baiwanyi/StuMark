@@ -1,0 +1,32 @@
+.rule-row {
+    padding: 16rpx 0;
+    border-bottom: 1rpx solid var(--color-border);
+}
+
+.rule-row:last-child {
+    border-bottom: 0;
+}
+
+.rule-key {
+    font-size: var(--font-size-md);
+    font-weight: 600;
+}
+
+.rule-editor {
+    margin-top: 12rpx;
+}
+
+.rule-input {
+    width: 100%;
+    padding: 12rpx 16rpx;
+    border: 1rpx solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-md);
+    box-sizing: border-box;
+}
+
+.row-actions {
+    display: flex;
+    gap: 12rpx;
+    margin-top: 12rpx;
+}

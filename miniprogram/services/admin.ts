@@ -53,6 +53,15 @@ export function listOptions(category = ''): Promise<{ readonly items: readonly F
     return callApi('admin', 'options', { category })
 }
 
+/** 家庭选项写入 */
+export function updateOption(
+    category: string,
+    key: string,
+    value: unknown,
+): Promise<{ readonly changed: boolean }> {
+    return callApi('admin', 'option-update', { category, key, value })
+}
+
 /** 孩子档案列表 */
 export function listChildren(): Promise<{ readonly children: readonly {
     readonly id: number

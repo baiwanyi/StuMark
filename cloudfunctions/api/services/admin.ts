@@ -2,8 +2,8 @@
  * admin 域服务：家长中心的审计日志、AI 用量、家庭选项与孩子档案停启。
  * 复用约定：数据经 cb_admin_* 参数化 RPC 获取，分页复用 lib/point 的 normalizePaging；
  * 孩子列表与添加复用 family 服务，权限矩阵复用 lib/permission，令牌校验复用 family 服务。
- * 关键约束：仅家长角色可访问；孩子停启强制 family_id 条件；审计与用量只读且按家庭过滤；
- * 返回 DTO 白名单收窄，选项值以 jsonb 原样返回但不暴露其他家庭数据。
+ * 关键约束：仅家长角色可访问；孩子停启与选项写入强制 family_id 条件，选项写入由 RPC 留痕；
+ * 审计与用量只读且按家庭过滤；返回 DTO 白名单收窄，选项值以 jsonb 原样返回但不暴露其他家庭数据。
  */
 import { type PermissionKey } from '@shared-types/permissions'
 import { assertIdentityCurrent, listChildren } from './family'
@@ -119,6 +119,41 @@ export async function children(identity: IdentityScope): Promise<{ readonly chil
 }[] }> {
     await assertAdmin(identity)
     return listChildren(identity)
+}
+
+/** 家庭选项写入参数：category/key 非空白且长度受限，value 为合法 JSON 值 */
+export function isValidOptionInput(category: string, key: string, value: unknown): boolean {
+    const trimmedCategory = category.trim()
+    const trimmedKey = key.trim()
+    if (trimmedCategory.length === 0 || trimmedCategory.length > 32) return false
+    if (trimmedKey.length === 0 || trimmedKey.length > 64) return false
+    if (value === null || value === undefined) return false
+    if (typeof value === 'number' && !Number.isFinite(value)) return false
+    if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') return false
+    return true
+}
+
+/** 家庭选项写入：仅家长角色，按家庭归属与唯一键幂等更新，审计由 RPC 留痕 */
+export async function updateOption(
+    identity: IdentityScope,
+    category: unknown,
+    key: unknown,
+    value: unknown,
+): Promise<{ readonly changed: boolean }> {
+    await assertAdmin(identity)
+    const normalizedCategory = typeof category === 'string' ? category : ''
+    const normalizedKey = typeof key === 'string' ? key : ''
+    if (!isValidOptionInput(normalizedCategory, normalizedKey, value)) {
+        throw new ApiError('VALIDATION_FAILED', '规则参数无效')
+    }
+    const data = await callRpcObject('cb_admin_options_upsert', {
+        p_family_id: identity.familyId,
+        p_member_id: identity.memberId,
+        p_category: normalizedCategory.trim(),
+        p_key: normalizedKey.trim(),
+        p_value: value,
+    })
+    return { changed: readBool(data['ok']) }
 }
 
 /** 孩子档案停启：仅家长角色，状态限 active/archived */

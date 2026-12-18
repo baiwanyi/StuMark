@@ -4,7 +4,9 @@
  * 关键约束：分页边界钳制到 1-100、offset 非负；月结/每日/订阅发放按 UTC 窗口判定；月份取上月/当月口径正确。
  */
 import { describe, expect, it } from 'vitest'
+import { isValidOptionInput } from '../../cloudfunctions/api/services/admin'
 import { computeRepayment, isValidExchangeItem } from '../../cloudfunctions/api/services/exchange'
+import { isValidCachedHint } from '../../cloudfunctions/api/services/library'
 import { normalizePaging } from '../../cloudfunctions/api/services/point'
 import {
     currentMonthKey,
@@ -19,6 +21,46 @@ describe('分页归一化', () => {
         expect(normalizePaging(0, -5)).toEqual({ limit: 1, offset: 0 })
         expect(normalizePaging(500, 10)).toEqual({ limit: 100, offset: 10 })
         expect(normalizePaging('20' as unknown, 3)).toEqual({ limit: 20, offset: 3 })
+    })
+})
+
+describe('家庭选项写入校验', () => {
+    it('接受合法的 category/key 与 JSON 值', () => {
+        expect(isValidOptionInput('exchange', 'cash_rate', 10)).toBe(true)
+        expect(isValidOptionInput('homework', 'grade_rules', { A: 50 })).toBe(true)
+        expect(isValidOptionInput('system', 'note', '说明')).toBe(true)
+        expect(isValidOptionInput('system', 'enabled', false)).toBe(true)
+    })
+
+    it('拒绝空白或超长的 category/key', () => {
+        expect(isValidOptionInput('', 'key', 1)).toBe(false)
+        expect(isValidOptionInput('category', '', 1)).toBe(false)
+        expect(isValidOptionInput('a'.repeat(33), 'key', 1)).toBe(false)
+        expect(isValidOptionInput('category', 'k'.repeat(65), 1)).toBe(false)
+        expect(isValidOptionInput(' category ', ' key ', 1)).toBe(true)
+    })
+
+    it('拒绝非 JSON 值', () => {
+        expect(isValidOptionInput('category', 'key', null)).toBe(false)
+        expect(isValidOptionInput('category', 'key', undefined)).toBe(false)
+        expect(isValidOptionInput('category', 'key', Number.NaN)).toBe(false)
+        expect(isValidOptionInput('category', 'key', Number.POSITIVE_INFINITY)).toBe(false)
+    })
+})
+
+describe('题库思路缓存判定', () => {
+    it('接受含非空 hint 字符串或数组的对象', () => {
+        expect(isValidCachedHint({ hint: '先通分' })).toBe(true)
+        expect(isValidCachedHint({ hint: ['第一步', '第二步'] })).toBe(true)
+    })
+
+    it('拒绝空 hint、非对象与非数组值', () => {
+        expect(isValidCachedHint(null)).toBe(false)
+        expect(isValidCachedHint('直接字符串')).toBe(false)
+        expect(isValidCachedHint({ hint: '' })).toBe(false)
+        expect(isValidCachedHint({ hint: '   ' })).toBe(false)
+        expect(isValidCachedHint({ hint: [] })).toBe(false)
+        expect(isValidCachedHint({})).toBe(false)
     })
 })
 

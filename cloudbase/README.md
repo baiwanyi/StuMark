@@ -41,6 +41,8 @@
 | `20261217172000` | `family_code_rotate` | 家长轮换家庭码：旧码转 rotated 失效、新码生效、审计留痕 RPC |
 | `20261217173000` | `act_as_ticket` | 家长代操作票据：票据表、PIN 定位/签发/校验/撤销 RPC、审计 acted_by 列，隐私删除覆盖 |
 | `20261217174000` | `exchange_list` | 兑换记录分页查询 RPC，供积分页展示与撤销入口 |
+| `20261217175000` | `admin_options_upsert` | 家长规则写入 RPC：按家庭归属幂等更新选项、成员角色校验与审计留痕 |
+| `20261217180000` | `library_hint_cache` | 题库 AI 思路缓存写回 RPC：按家庭+题目写回 answer_hint，供同题命中免扣 |
 
 ## 种子数据
 
@@ -53,6 +55,7 @@
 | `0003` | `credit_packs` | 积分包 S/M/L |
 | `0004` | `system_flags` | AI/支付/降级开关与每日预算默认值 |
 | `0005` | `credit_prices_v2` | 价目 v2：补齐 weekly_chat（5 点），包含全部动作的生效版本 |
+| `0006` | `credit_prices_v3` | 价目 v3：补齐 preview_analyze(10)/quiz_grade(50)/library_hint(10)/library_paper(60)，完整版本 |
 
 ## 定时调度配置
 

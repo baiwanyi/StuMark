@@ -8,10 +8,19 @@
     </view>
     <view wx:else class="section card">
         <view wx:for="{{rows}}" wx:key="id" class="rule-row">
-            <text class="rule-key">{{item.category}} · {{item.key}}</text>
-            <text class="text-secondary">{{item.valueText}}</text>
+            <view class="row">
+                <text class="rule-key">{{item.category}} · {{item.key}}</text>
+                <view wx:if="{{editingId !== item.editId}}" class="btn btn-ghost" bindtap="onStartEdit" data-category="{{item.category}}" data-key="{{item.key}}">编辑</view>
+            </view>
+            <view wx:if="{{editingId === item.editId}}" class="rule-editor">
+                <input class="rule-input" value="{{draftValue}}" bindinput="onDraftInput" placeholder="请输入合法 JSON 值" />
+                <view class="row-actions">
+                    <view class="btn btn-primary" bindtap="onSave" data-category="{{item.category}}" data-key="{{item.key}}">保存</view>
+                    <view class="btn btn-ghost" bindtap="onCancelEdit">取消</view>
+                </view>
+            </view>
+            <text wx:else class="text-secondary">{{item.valueText}}</text>
         </view>
         <empty-state wx:if="{{rows.length === 0 && !isLoading}}" title="暂无规则配置" description="家庭尚未配置积分与兑换规则。" />
-        <view class="placeholder-band">规则编辑将在权限与审计完善后开放。</view>
     </view>
 </view>
