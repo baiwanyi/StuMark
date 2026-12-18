@@ -11,6 +11,9 @@ export type { LibraryDocView, LibraryItemView } from '../shared/types/library'
 interface TaskResult {
     readonly taskId: number
     readonly replayed: boolean
+    readonly creditCost?: number
+    readonly cached?: boolean
+    readonly hint?: unknown
 }
 
 /** 题库文档列表 */

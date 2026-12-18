@@ -5,6 +5,7 @@
  */
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../services/cost-confirm'
 import { getPreview, requestPreviewAnalysis, savePreview, type PreviewForm } from '../../../services/learning'
 import { createRequestId } from '../../../utils/request-id'
 
@@ -60,8 +61,16 @@ Page({
         this.setData({ isSaving: true })
         try {
             await savePreview(this.data.lessonId, form, this.data.analysis, this.data.completeness)
+            if (!await confirmAiCost('preview_analyze', '预习分析')) {
+                this.setData({ isSaving: false })
+                wx.showToast({ title: '导学已保存，未执行 AI 分析', icon: 'none' })
+                return
+            }
             const task = await requestPreviewAnalysis(this.data.lessonId, createRequestId())
             this.setData({ isSaving: false })
+            if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                wx.showToast({ title: `本次分析消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (result: unknown): void => {

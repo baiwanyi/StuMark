@@ -5,6 +5,7 @@
  */
 import { waitForBootstrapped } from '../../../app'
 import { startPolling, stopPolling } from '../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../services/cost-confirm'
 import {
     getNote, requestNoteEvaluation, saveNote, type NoteForm,
 } from '../../../services/learning'
@@ -93,6 +94,9 @@ Page({
             )
             const task = await requestNoteEvaluation(saved.noteId, createRequestId())
             this.setData({ noteId: saved.noteId, isSaving: false })
+            if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                wx.showToast({ title: `本次评估消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (result: unknown): void => {
@@ -105,8 +109,9 @@ Page({
             wx.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' })
         }
     },
-    onStartQuiz(): void {
+    async onStartQuiz(): Promise<void> {
         const { lessonId, noteId } = this.data
+        if (!await confirmAiCost('note_quiz', '测验出题')) return
         wx.navigateTo({ url: `/packages/pkg-stumark/quiz/index?taskId=0&lessonId=${lessonId}&noteId=${noteId}` })
     },
     onUnload(): void {

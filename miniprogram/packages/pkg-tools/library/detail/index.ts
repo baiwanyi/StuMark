@@ -1,10 +1,12 @@
 /**
  * 题库-题目列表页：分页浏览题目索引，提供 AI 思路与 AI 出卷入口。
  * 复用约定：数据经 services/tools 的 listItems/requestHint/requestPaper；AI 任务轮询复用 aiTaskPollingBehavior。
- * 关键约束：只展示索引元信息，题目正文与图片链接由后端短期签发、不在本地缓存；写操作携带 requestId 幂等键。
+ * 关键约束：只展示索引元信息，题目正文与图片链接由后端短期签发、不在本地缓存；写操作携带 requestId 幂等键；
+ * AI 思路命中服务端缓存时直接展示、不消耗点数也不轮询。
  */
 import { waitForBootstrapped } from '../../../../app'
 import { startPolling, stopPolling } from '../../../../behaviors/ai-task-polling'
+import { confirmAiCost } from '../../../../services/cost-confirm'
 import { listItems, requestHint, requestPaper, type LibraryItemView } from '../../../../services/tools'
 import { createRequestId } from '../../../../utils/request-id'
 
@@ -58,7 +60,15 @@ Page({
         const itemId = event.currentTarget.dataset.itemId
         void (async (): Promise<void> => {
             try {
+                if (!await confirmAiCost('library_hint', '题目解析', '如本题已有缓存则不扣点。')) return
                 const task = await requestHint(itemId, createRequestId())
+                if (task.cached === true) {
+                    this.setData({ hintResult: task.hint ?? null })
+                    return
+                }
+                if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                    wx.showToast({ title: `本次解析消耗 ${task.creditCost} 点`, icon: 'none' })
+                }
                 startPolling(this, task.taskId, {
                     setTaskState: (state): void => this.setData({ taskState: state }),
                     onDone: (result: unknown): void => this.setData({ hintResult: result }),
@@ -71,7 +81,11 @@ Page({
     onRequestPaper(): void {
         void (async (): Promise<void> => {
             try {
+                if (!await confirmAiCost('library_paper', '题库出卷')) return
                 const task = await requestPaper(this.data.docId, [], createRequestId())
+                if (!task.replayed && task.creditCost !== undefined && task.creditCost > 0) {
+                    wx.showToast({ title: `本次出卷消耗 ${task.creditCost} 点`, icon: 'none' })
+                }
                 startPolling(this, task.taskId, {
                     setTaskState: (state): void => this.setData({ taskState: state }),
                     onDone: (): void => {
