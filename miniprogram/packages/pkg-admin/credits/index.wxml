@@ -26,6 +26,14 @@
             <empty-state wx:if="{{batchRows.length === 0}}" title="暂无有效批次" description="套餐发放与体验赠送会形成点数批次。" />
         </view>
         <view class="section card">
+            <text class="section-title">AI 功能价目表<text wx:if="{{priceVersion}}" class="text-tertiary"> · 当前版本 {{priceVersion}}</text></text>
+            <view wx:for="{{priceRows}}" wx:key="actionCode" class="price-row">
+                <text class="text-secondary">{{item.label}}</text>
+                <text class="price-cost">{{item.creditCost}} 点 / 次</text>
+            </view>
+            <empty-state wx:if="{{priceRows.length === 0}}" title="暂无价目" description="AI 功能价目将在配置后展示。" />
+        </view>
+        <view class="section card">
             <text class="section-title">点数流水</text>
             <view wx:for="{{rows}}" wx:key="id" class="ledger-row">
                 <view class="row">

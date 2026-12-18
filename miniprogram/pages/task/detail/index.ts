@@ -128,6 +128,9 @@ Page({
         try {
             const task = await requestGrade(this.data.taskId, createRequestId())
             this.setData({ isGrading: false })
+            if (!task.replayed && task.creditCost > 0) {
+                wx.showToast({ title: `本次评分消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (): void => { void this.loadDetail() },
@@ -147,6 +150,9 @@ Page({
         try {
             const task = await requestName(this.data.taskId, source, createRequestId())
             this.setData({ isNaming: false })
+            if (!task.replayed && task.creditCost > 0) {
+                wx.showToast({ title: `本次起名消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (): void => { void this.loadDetail() },
@@ -166,6 +172,9 @@ Page({
         try {
             const task = await requestChat(this.data.taskId, text, createRequestId())
             this.setData({ isChatting: false })
+            if (!task.replayed && task.creditCost > 0) {
+                wx.showToast({ title: `本次对话消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             await this.loadMessages()
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),

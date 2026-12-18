@@ -1,11 +1,11 @@
 /**
- * 家长中心-点数中心：展示 AI 点数余额、批次构成、冻结额与流水明细。
- * 复用约定：数据经 services/points 的 getCreditBalance/listCreditBatches/listCreditLedger；空态复用 empty-state；
- * 队列与批次文案在页面内格式化，不新增共享工具。
+ * 家长中心-点数中心：展示 AI 点数余额、批次构成、当前生效价目表与流水明细。
+ * 复用约定：数据经 services/points 的 getCreditBalance/listCreditBatches/listPrices/listCreditLedger；空态复用 empty-state；
+ * 队列、批次与价目文案在页面内格式化，不新增共享工具。
  * 关键约束：余额与批次为家庭维度，孩子视角由服务端 actAs 与权限拦截；页面不直接调用云函数。
  */
 import { waitForBootstrapped } from '../../../app'
-import { getCreditBalance, listCreditBatches, listCreditLedger, type CreditBatchView } from '../../../services/points'
+import { getCreditBalance, listCreditBatches, listCreditLedger, listPrices, type CreditBatchView, type CreditPriceView } from '../../../services/points'
 
 /** 低余额提醒阈值：与credit-balance-bar 默认值一致 */
 const LOW_BALANCE_THRESHOLD = 20
@@ -41,6 +41,19 @@ const DIRECTION_TEXT: Readonly<Record<string, string>> = {
     reserve: '预扣', debit: '消耗', refund: '退回', expire: '过期', adjust: '调整',
 }
 
+/** 价目动作到展示文案 */
+const PRICE_LABEL: Readonly<Record<string, string>> = {
+    ai_score: '作业评分', ai_name: '作业起名', ai_question: '作业出题', ai_chat: '作业对话',
+    weekly_analyze: '周报分析', weekly_chat: '周报对话',
+    preview_analyze: '预习分析', note_evaluate: '心得评估',
+    note_quiz: '测验出题', quiz_grade: '测验批改',
+    library_hint: '题库解析', library_paper: '题库出卷',
+}
+
+interface PriceRow extends CreditPriceView {
+    readonly label: string
+}
+
 Page({
     data: {
         title: '点数中心',
@@ -49,6 +62,8 @@ Page({
         isLowBalance: false,
         batchRows: [] as BatchRow[],
         hasExpiringSoon: false,
+        priceRows: [] as PriceRow[],
+        priceVersion: '',
         rows: [] as LedgerRow[],
         offset: 0,
         hasMore: true,
@@ -61,7 +76,7 @@ Page({
     },
     async reload(): Promise<void> {
         this.setData({ offset: 0, hasMore: true, errorMessage: '' })
-        await Promise.all([this.loadBalance(), this.loadBatches(), this.loadLedger(0)])
+        await Promise.all([this.loadBalance(), this.loadBatches(), this.loadPrices(), this.loadLedger(0)])
     },
     async loadBalance(): Promise<void> {
         try {
@@ -88,6 +103,20 @@ Page({
             })
         } catch (error) {
             this.setData({ errorMessage: error instanceof Error ? error.message : '批次加载失败' })
+        }
+    },
+    async loadPrices(): Promise<void> {
+        try {
+            const result = await listPrices()
+            this.setData({
+                priceRows: result.items.map((item): PriceRow => ({
+                    ...item,
+                    label: PRICE_LABEL[item.actionCode] ?? item.actionCode,
+                })),
+                priceVersion: result.items[0]?.version ?? '',
+            })
+        } catch {
+            this.setData({ priceRows: [], priceVersion: '' })
         }
     },
     async loadLedger(offset: number): Promise<void> {

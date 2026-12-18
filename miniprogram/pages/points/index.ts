@@ -61,6 +61,9 @@ Page({
         pinPrompt: { visible: false, childName: '', busy: false, errorMessage: '' },
         pendingChildId: 0,
         exchangeRows: [] as ExchangeRecordView[],
+        exchangeOffset: 0,
+        exchangeHasMore: true,
+        isExchangeLoading: false,
         rows: [] as PointRow[],
         offset: 0,
         hasMore: true,
@@ -92,15 +95,22 @@ Page({
         await this.reload()
     },
     async reload(): Promise<void> {
-        this.setData({ offset: 0, hasMore: true, errorMessage: '' })
-        await Promise.all([this.loadSummary(), this.loadPoints(0), this.loadExchanges()])
+        this.setData({ offset: 0, hasMore: true, exchangeOffset: 0, exchangeHasMore: true, errorMessage: '' })
+        await Promise.all([this.loadSummary(), this.loadPoints(0), this.loadExchanges(0)])
     },
-    async loadExchanges(): Promise<void> {
+    async loadExchanges(offset: number): Promise<void> {
+        this.setData({ isExchangeLoading: true })
         try {
-            const result = await listExchanges(20, 0, getSelectedChildId())
-            this.setData({ exchangeRows: [...result.items] })
+            const result = await listExchanges(20, offset, getSelectedChildId())
+            this.setData({
+                exchangeRows: offset === 0 ? [...result.items] : [...this.data.exchangeRows, ...result.items],
+                exchangeOffset: offset + result.items.length,
+                exchangeHasMore: offset + result.items.length < result.total,
+            })
         } catch {
             // 兑换记录加载失败不影响流水与汇总展示
+        } finally {
+            this.setData({ isExchangeLoading: false })
         }
     },
     onChildChange(event: { readonly detail: { readonly childId: string } }): void {
@@ -174,6 +184,11 @@ Page({
             void this.loadPoints(this.data.offset)
         }
     },
+    onExchangeLoadMore(): void {
+        if (this.data.exchangeHasMore && !this.data.isExchangeLoading) {
+            void this.loadExchanges(this.data.exchangeOffset)
+        }
+    },
     onRetry(): void {
         void this.reload()
     },
@@ -218,7 +233,7 @@ Page({
                 await this.reload()
             } else {
                 wx.showToast({ title: '该兑换不可撤销或已撤销', icon: 'none' })
-                await this.loadExchanges()
+                await this.loadExchanges(0)
             }
         } catch (error) {
             wx.showToast({ title: error instanceof Error ? error.message : '撤销失败', icon: 'none' })

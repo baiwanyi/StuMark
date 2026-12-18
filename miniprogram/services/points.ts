@@ -108,6 +108,18 @@ export function listCreditBatches(): Promise<{ readonly items: readonly CreditBa
     return callApi('quota', 'batches', {})
 }
 
+/** 当前生效价目项 DTO */
+export interface CreditPriceView {
+    readonly actionCode: string
+    readonly creditCost: number
+    readonly version: string
+}
+
+/** 当前生效价目表 */
+export function listPrices(): Promise<{ readonly items: readonly CreditPriceView[] }> {
+    return callApi('quota', 'prices', {})
+}
+
 /** 点数流水 */
 export function listCreditLedger(limit = 20, offset = 0): Promise<PagedResult<{
     readonly id: number

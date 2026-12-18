@@ -37,3 +37,21 @@
     font-size: 28rpx;
     font-weight: 500;
 }
+
+.price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12rpx 0;
+    border-bottom: 1rpx solid var(--td-component-border, #e7e7e7);
+}
+
+.price-row:last-child {
+    border-bottom: none;
+}
+
+.price-cost {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: var(--td-brand-color, #2d6cdf);
+}

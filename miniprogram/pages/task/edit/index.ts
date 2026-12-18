@@ -69,6 +69,9 @@ Page({
                 createRequestId(),
             )
             this.setData({ isGenerating: false })
+            if (!task.replayed && task.creditCost > 0) {
+                wx.showToast({ title: `本次出题消耗 ${task.creditCost} 点`, icon: 'none' })
+            }
             startPolling(this, task.taskId, {
                 setTaskState: (state): void => this.setData({ taskState: state }),
                 onDone: (value: unknown): void => {

@@ -49,6 +49,7 @@
                     >撤销</text>
                 </view>
             </view>
+            <button wx:if="{{exchangeHasMore}}" class="btn btn-ghost btn-block" loading="{{isExchangeLoading}}" bindtap="onExchangeLoadMore">加载更多</button>
         </block>
         <view wx:else class="text-secondary exchange-empty">暂无兑换记录。</view>
     </view>
