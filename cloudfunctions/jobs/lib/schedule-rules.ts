@@ -24,6 +24,12 @@ export function isDailyTaskDue(scheduledAt: number): boolean {
     return new Date(scheduledAt).getUTCHours() >= DAILY_HOUR_UTC
 }
 
+/** 判断某时刻是否命中查单补单窗口（每 intervalMinutes 分钟一次，UTC 分钟取模） */
+export function isReconcileDue(scheduledAt: number, intervalMinutes = 5): boolean {
+    const step = Math.max(1, Math.floor(intervalMinutes))
+    return new Date(scheduledAt).getUTCMinutes() % step === 0
+}
+
 /** 计算某时刻应处理的目标月份键：月结处理「上一个月」 */
 export function previousMonthKey(scheduledAt: number): string {
     const monthStart = startOfUtcMonth(scheduledAt)

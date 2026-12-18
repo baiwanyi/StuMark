@@ -1,5 +1,5 @@
 /**
- * jobs 调度装配：组合周期性账务任务、AI 长任务 worker 与订阅发放任务，暴露统一定时事件处理器。
+ * jobs 调度装配：组合周期性账务任务、AI 长任务 worker、订阅发放与订单查单任务，暴露统一定时事件处理器。
  * 复用约定：复用框架 createScheduler 的时间片/锁/失败隔离；任务锁经 createPgTaskLockStore 落到 PG KV，
  * 避免函数实例重启后内存锁失效导致重复执行。
  * 关键约束：任务名与时间片主键仅含字母数字下划线连字符；任务自身幂等，单任务失败隔离；
@@ -11,6 +11,7 @@ import { aiTaskRecoverTask } from '../tasks/ai-task-recover'
 import { aiTaskWorker } from '../tasks/ai-task-worker'
 import { creditReconcileTask } from '../tasks/credit-reconcile'
 import { monthlySettleTask } from '../tasks/monthly-settle'
+import { orderReconcileTask } from '../tasks/order-reconcile'
 import { pointExpireTask } from '../tasks/point-expire'
 import { subscriptionGrantTask } from '../tasks/subscription-grant'
 
@@ -28,7 +29,7 @@ export async function handleTimerEvent(event: unknown): Promise<SchedulerSummary
     const scheduler = createScheduler({
         tasks: [
             monthlySettleTask, pointExpireTask, creditReconcileTask,
-            aiTaskWorker, aiTaskRecoverTask, subscriptionGrantTask,
+            aiTaskWorker, aiTaskRecoverTask, subscriptionGrantTask, orderReconcileTask,
         ],
         lockStore,
     })

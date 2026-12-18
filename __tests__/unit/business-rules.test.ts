@@ -12,6 +12,7 @@ import {
     currentMonthKey,
     isDailyTaskDue,
     isMonthlySettleDue,
+    isReconcileDue,
     previousMonthKey,
 } from '../../cloudfunctions/jobs/lib/schedule-rules'
 
@@ -90,6 +91,13 @@ describe('定时任务时间窗口', () => {
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 2, 59))).toBe(false)
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 3, 0))).toBe(true)
         expect(isDailyTaskDue(Date.UTC(2026, 11, 17, 20, 0))).toBe(true)
+    })
+
+    it('查单补单按 UTC 分钟取模命中', () => {
+        expect(isReconcileDue(Date.UTC(2026, 11, 17, 3, 5))).toBe(true)
+        expect(isReconcileDue(Date.UTC(2026, 11, 17, 3, 10))).toBe(true)
+        expect(isReconcileDue(Date.UTC(2026, 11, 17, 3, 7))).toBe(false)
+        expect(isReconcileDue(Date.UTC(2026, 11, 17, 3, 3), 3)).toBe(true)
     })
 
     it('订阅发放按每日窗口运行且发放周期为当月', () => {
